@@ -621,7 +621,9 @@ function renderMessages() {
             ${!isUser && i === b.messages.length - 1 ? `<button class="msg-act-btn" data-act="continue" data-i="${i}">Continuar</button>` : ""}
             ${!isUser ? `<button class="msg-act-btn" data-act="illustrate" data-i="${i}">Ilustrar</button>` : ""}
             <button class="msg-act-btn" data-act="fork" data-i="${i}">Ramificar</button>
-            <button class="msg-act-btn" data-act="rewind" data-i="${i}">Voltar aqui</button>
+            <button class="msg-act-btn" data-act="rewind" data-i="${i}" title="Manter esta mensagem e apagar tudo depois dela">Voltar aqui</button>
+            <button class="msg-act-btn" data-act="del_one" data-i="${i}" style="color:#fca5a5;" title="Apagar somente esta mensagem">🗑 Deletar</button>
+            <button class="msg-act-btn" data-act="del_after" data-i="${i}" style="color:#fca5a5;" title="Apagar esta mensagem e todas as seguintes">✂ Deletar + Após</button>
           </div>
         </div>
       </div>`;
@@ -663,10 +665,34 @@ async function handleMsgAction(act, i) {
       renderMessages();
     }
   } else if (act === "rewind") {
+    const afterCount = b.messages.length - (i + 1);
+    if (afterCount > 0 && !confirm(`Apagar ${afterCount} mensagem(ns) após esta e voltar para este ponto?`)) return;
     b.messages = b.messages.slice(0, i + 1);
+    b.lastSummarizedCount = Math.min(b.lastSummarizedCount || 0, b.messages.length);
     saveBranches();
+    renderBranchSelector();
     updateMemoryUI();
     renderMessages();
+    refreshChatsHub();
+  } else if (act === "del_one") {
+    if (!confirm("Apagar somente esta mensagem específica?")) return;
+    b.messages.splice(i, 1);
+    b.lastSummarizedCount = Math.min(b.lastSummarizedCount || 0, b.messages.length);
+    saveBranches();
+    renderBranchSelector();
+    updateMemoryUI();
+    renderMessages();
+    refreshChatsHub();
+  } else if (act === "del_after") {
+    const count = b.messages.length - i;
+    if (!confirm(`Apagar esta mensagem e tudo após ela (${count} mensagem(ns) no total)?`)) return;
+    b.messages = b.messages.slice(0, i);
+    b.lastSummarizedCount = Math.min(b.lastSummarizedCount || 0, b.messages.length);
+    saveBranches();
+    renderBranchSelector();
+    updateMemoryUI();
+    renderMessages();
+    refreshChatsHub();
   } else if (act === "fork") {
     const newId = `branch-${Date.now()}`;
     const parentId = b.parentBranchId || b.id;
