@@ -1,0 +1,15 @@
+{
+  "name": "Local Tavern — Central AI Hub",
+  "short_name": "Local Tavern",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030712",
+  "theme_color": "#030712",
+  "icons": [
+    {
+      "src": "/assets/logo-minimal.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

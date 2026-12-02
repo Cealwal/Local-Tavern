@@ -1,0 +1,22 @@
+# Private user config, credentials, tokens & cookies (NEVER commit!)
+tavern-settings.json
+*.env
+.env*
+
+# User runtime data & generated media
+chats/
+media/
+data/characters/
+data/avatars/
+data/personas/
+data/persona-avatars/
+data/custom-tags/
+
+# Build artifacts & OS files
+dist/
+*.exe
+*.blob
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

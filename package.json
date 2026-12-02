@@ -1,0 +1,27 @@
+{
+  "name": "local-tavern",
+  "version": "1.0.0",
+  "description": "Local Tavern — Central AI Hub for local Roleplay, LM Studio / Ollama / OpenAI-compatible LLMs, SwarmUI image generation, 4-layer long-term memory, and SillyTavern V2/V3 cards.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/i18n.js",
+    "build:exe": "node scripts/build-exe.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "ai",
+    "roleplay",
+    "lm-studio",
+    "swarmui",
+    "ollama",
+    "sillytavern",
+    "character-cards",
+    "local-llm",
+    "stable-diffusion"
+  ],
+  "license": "MIT"
+}

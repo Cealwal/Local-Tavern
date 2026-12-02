@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030712" />
+  <title>Local Tavern — Central AI Hub</title>
+  <link rel="icon" type="image/jpeg" href="/assets/logo-minimal.jpg" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="layout-local-tavern">
+  <!-- SPLASH SCREEN (MINIMALIST LOCAL TAVERN LOGO) -->
+  <div class="splash-screen" id="splashScreen" title="Clique para entrar">
+    <img src="/assets/logo-minimal.jpg" alt="Local Tavern" class="splash-logo" />
+    <div class="splash-title">LOCAL TAVERN</div>
+    <div class="splash-sub">Central AI Hub</div>
+  </div>
+
+  <div class="app-shell">
+    <!-- NAVIGATION RAIL (LEFT SIDEBAR BY DEFAULT, SWITCHABLE IN LAYOUT PRESETS) -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" style="padding:0;overflow:hidden;border:1px solid var(--border);">
+          <img src="/assets/logo-minimal.jpg" alt="Local Tavern" style="width:100%;height:100%;object-fit:cover;" />
+        </div>
+        <span>Local Tavern</span>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-view="gallery" data-i18n="nav.gallery">Galeria</button>
+        <button class="nav-btn" data-view="chat" data-i18n="nav.chat">Chat</button>
+        <button class="nav-btn" data-view="bot-studio" data-i18n="nav.studio">Criar Bot</button>
+        <button class="nav-btn" data-view="persona-studio" data-i18n="nav.personas">Personas</button>
+        <button class="nav-btn" data-view="image-agent">Agente Img</button>
+        <button class="nav-btn" data-view="botbooru" data-i18n="nav.booru">BotBooru</button>
+        <button class="nav-btn" data-view="settings" data-i18n="nav.settings">⚙ Config</button>
+      </nav>
+      <div class="topbar-right">
+        <button class="btn btn-sm" id="langToggleBtn" title="Switch Language / Mudar Idioma">PT-BR</button>
+        <button class="btn btn-sm" id="openNetModalBtn" data-i18n="nav.lan" title="Conectar celular, tablet ou Chromebook na rede local">📱 Celular/LAN</button>
+        <div class="status-pill">
+          <span class="dot" id="lmsDot"></span>
+          <span id="lmsStatusText" data-i18n="status.connecting">Conectando...</span>
+        </div>
+        <button class="btn btn-sm" id="toggleDrawerBtn" style="display:none;" data-i18n="nav.panel">⚙ Painel</button>
+      </div>
+    </header>
+
+    <!-- 1. GALLERY VIEW -->
+    <section class="view active" id="view-gallery">
+      <div class="page-wrap">
+        <div class="tavern-hero">
+          <div>
+            <h1>LOCAL TAVERN</h1>
+            <div style="font-size:12px;letter-spacing:2px;color:#e5e7eb;text-transform:uppercase;font-weight:600;">Central AI Hub</div>
+            <div class="tavern-hero-badges">
+              <span class="pill-lm">✦ LM STUDIO (Speech &amp; RP)</span>
+              <span class="pill-swarm">✦ SWARMUI (Images)</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="heroNewBotBtn">+ Criar Personagem</button>
+            <button class="btn" id="heroBooruBtn">🔎 Explorar BotBooru</button>
+          </div>
+        </div>
+
+        <div class="page-header">
+          <input type="text" id="gallerySearch" class="search-input" placeholder="Buscar personagem, criador ou tag..." />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="file" id="importFileInput" accept=".png,.json" multiple hidden />
+            <button class="btn" id="toggleBulkBtn">☑ Selecionar / Excluir</button>
+            <button class="btn" id="importBtn">Importar .PNG/.JSON</button>
+            <button class="btn btn-primary" id="goNewBotBtn">+ Bot Studio</button>
+          </div>
+        </div>
+
+        <!-- Bulk Delete Action Bar -->
+        <div class="bulk-bar" id="bulkBar">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <strong id="bulkCountLabel" style="font-size:13px;">0 selecionado(s)</strong>
+            <button class="btn btn-sm" id="bulkSelectAllBtn">Selecionar Visíveis</button>
+            <button class="btn btn-sm" id="bulkClearSelBtn">Limpar Seleção</button>
+            <label class="check" style="font-size:12px;"><input type="checkbox" id="bulkDelChatsCb" checked /> Apagar histórico de chats junto</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-danger" id="bulkDeleteSelBtn">Excluir Selecionados</button>
+            <button class="btn btn-sm btn-danger" id="bulkDeleteAllBtn">Excluir Tudo</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Tag Filter Bar -->
+        <div class="tag-filter-bar" id="tagFilterBar" style="display:none;"></div>
+
+        <div class="dropzone" id="dropzone">
+          Arraste e solte Character Cards (<strong>.PNG SillyTavern/BotBooru V2/V3</strong> ou <strong>.JSON</strong>) aqui — sincronizado com o LM Studio!
+        </div>
+        <div class="cards-grid" id="cardsGrid"></div>
+      </div>
+    </section>
+
+    <!-- 2. CHAT VIEW (WITH LEFT CONVERSATIONS HUB + RIGHT DRAWER) -->
+    <section class="view" id="view-chat">
+      <div class="chat-layout">
+        <div class="chat-bg" id="chatBg"></div>
+        <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+        <!-- Left Sidebar: Conversations Hub (All Bots + Internal Branches + Sub-branches) -->
+        <aside class="chats-sidebar" id="chatsSidebar">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent-light);">💬 Meus Chats</strong>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm" id="refreshChatsHubBtn" title="Atualizar lista">↻</button>
+              <button class="btn btn-sm" id="closeChatsSidebarBtn" title="Fechar aba de conversas">✕</button>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);">Clique em um bot para ver suas conversas e ramificações.</div>
+          <div id="chatsHubList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </aside>
+
+        <div class="chat-main">
+          <div class="chat-header">
+            <div class="chat-char-info">
+              <button class="btn btn-sm" id="toggleChatsSidebarBtn" title="Abrir/fechar lista de conversas">💬</button>
+              <div class="avatar" id="chatAvatar">?</div>
+              <div style="min-width:0;">
+                <div style="font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="chatCharName">Selecione um chat ou bot</div>
+                <div style="font-size:11.5px;color:var(--text-muted);" id="chatSub">Escolha na sidebar esquerda ou na aba Personagens</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="token-badge" id="memoryPill" title="Memória de 4 camadas a cada 25 mensagens">Cap 0 • 0/25</span>
+              <select id="branchSelect" style="width:auto;max-width:155px;" title="Conversas internas deste bot"></select>
+              <button class="btn btn-sm" id="newBranchBtn">+ Chat</button>
+              <button class="btn btn-sm btn-primary" id="illustrateBtn" title="Ilustrar cena atual no SwarmUI">🎨 Ilustrar</button>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <div class="composer-wrap">
+            <div class="quick-bar">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button class="msg-act-btn" data-prefix="/img ">/img</button>
+                <button class="msg-act-btn" data-prefix="/imgsearch ">/imgsearch</button>
+                <button class="msg-act-btn" data-prefix="/search ">/search</button>
+              </div>
+              <span style="font-size:11px;color:var(--text-muted);" id="chatTokenEstimate">~0 tokens</span>
+            </div>
+            <div class="composer">
+              <textarea id="msgInput" rows="1" placeholder="Escreva *ações*, &quot;falas&quot;, ou peça imagens/busca..."></textarea>
+              <button class="btn btn-primary" id="sendBtn">Enviar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT DRAWER -->
+        <aside class="drawer" id="rightDrawer">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent-light);">⚙ Painel do Chat</strong>
+            <button class="btn btn-sm" id="closeRightDrawerBtn" title="Fechar painel">✕</button>
+          </div>
+          <div class="drawer-section">
+            <h3>Modelo &amp; Desempenho (LM Studio)</h3>
+            <label class="field">Modelo Ativo<select id="modelSelect"></select></label>
+            <label class="field">Temperatura (<span id="tempVal">0.85</span>)<input type="range" id="tempRange" min="0.1" max="1.5" step="0.05" value="0.85" /></label>
+            <label class="field">Preset de Max Tokens (1.024 – 16.384)</label>
+            <div class="preset-pills" id="maxTokensPresets">
+              <button type="button" class="preset-pill" data-tokens="1024">Baixo<br/>1024</button>
+              <button type="button" class="preset-pill active" data-tokens="4096">Médio<br/>4096</button>
+              <button type="button" class="preset-pill" data-tokens="8192">Alto<br/>8192</button>
+              <button type="button" class="preset-pill" data-tokens="16384">Máx<br/>16384</button>
+            </div>
+            <label class="field">Ajuste Fino (Max Tokens)<input type="number" id="maxTokensInput" value="4096" min="1024" max="16384" step="256" /></label>
+            <label class="field">Tamanho da Resposta
+              <select id="respLengthSelect">
+                <option value="none">Livre</option>
+                <option value="short">Curta (1–2 parágrafos)</option>
+                <option value="medium">Média (3–5 parágrafos)</option>
+                <option value="long">Longa (detalhada)</option>
+              </select>
+            </label>
+            <button class="btn btn-sm" id="saveDefaultLlmBtn" title="Sempre carregar este modelo LLM e parâmetros como padrão">⭐ Definir LLM + Parâmetros como Default</button>
+          </div>
+
+          <div class="drawer-section">
+            <h3>Memória de Mundo (4 Camadas — 25 msgs)</h3>
+            <div style="font-size:11.5px;color:var(--text-muted);" id="memoryInfoText">0 capítulos salvos.</div>
+            <label class="field">Intervalo por capítulo (msgs)<input type="number" id="memoryIntervalInput" value="25" min="5" max="100" /></label>
+            <label class="field">Estado Atual do Mundo<textarea id="memorySummaryBox" class="small" rows="3" placeholder="Local, roupas, status, relações..."></textarea></label>
+            <label class="field">Cânone / Fatos Permanentes (1 por linha)<textarea id="coreFactsBox" class="small" rows="3" placeholder="Fatos irreversíveis nunca apagados..."></textarea></label>
+            <details style="font-size:12px;color:var(--text-muted);">
+              <summary style="cursor:pointer;color:var(--accent-light);font-weight:600;" id="chaptersCountSummary">Capítulos Episódicos (0)</summary>
+              <div id="chaptersListBox" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:190px;overflow-y:auto;"></div>
+            </details>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" id="summarizeNowBtn" style="flex:1;">Fechar Capítulo</button>
+              <button class="btn btn-sm btn-danger" id="clearMemoryBtn">Limpar</button>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <h3>Persona &amp; Helpers</h3>
+            <label class="field">Persona Ativa<select id="personaSelect"></select></label>
+            <label class="check"><input type="checkbox" id="optFormat" checked /> Formatting Helper (*ações* / "falas")</label>
+            <label class="check"><input type="checkbox" id="optAgency" checked /> Enforce User Agency</label>
+            <label class="check"><input type="checkbox" id="optAntiSlop" /> Anti-Slop</label>
+            <label class="check"><input type="checkbox" id="optLorebook" checked /> Lorebook (V2/V3)</label>
+            <label class="check"><input type="checkbox" id="optRegex" checked /> Regex Scripts da Comunidade</label>
+            <label class="check"><input type="checkbox" id="optAutoDetect" checked /> Detecção Automática (/img, busca)</label>
+            <label class="field">Author's Note / OOC<textarea id="memoryInput" class="small" rows="2" placeholder="Reforço injetado todo turno..."></textarea></label>
+          </div>
+
+          <div class="drawer-section">
+            <h3 data-i18n="swarm.title">SwarmUI (Ilustração de Cena)</h3>
+            <label class="field">Perfil do Agente de Imagem<select id="chatImageAgentSelect"></select></label>
+            <label class="check"><input type="checkbox" id="optAutoIllustrate" /> Auto-Ilustrar cena após resposta</label>
+            <label class="field" data-i18n="swarm.model">Checkpoint<select id="swarmModelSelect"></select></label>
+            <div class="row-2">
+              <label class="field"><span data-i18n="swarm.base_size">Tamanho Base</span>
+                <select id="swarmBaseSize">
+                  <option value="512">512 px</option>
+                  <option value="768">768 px</option>
+                  <option value="1024" selected>1024 px</option>
+                  <option value="1280">1280 px</option>
+                  <option value="1536">1536 px</option>
+                </select>
+              </label>
+              <label class="field"><span data-i18n="swarm.aspect">Proporção</span>
+                <select id="swarmAspectMode">
+                  <option value="auto" data-i18n="swarm.aspect_auto">🤖 IA Decide (Auto)</option>
+                  <option value="portrait" selected data-i18n="swarm.aspect_portrait">Retrato (2:3)</option>
+                  <option value="square" data-i18n="swarm.aspect_square">Quadrado (1:1)</option>
+                  <option value="landscape" data-i18n="swarm.aspect_landscape">Paisagem (3:2)</option>
+                  <option value="wide" data-i18n="swarm.aspect_wide">Widescreen (16:9)</option>
+                  <option value="tall" data-i18n="swarm.aspect_tall">Vertical (9:16)</option>
+                  <option value="custom" data-i18n="swarm.aspect_custom">Personalizado</option>
+                </select>
+              </label>
+            </div>
+            <div class="row-2" id="swarmCustomResWrap" style="display:none;">
+              <label class="field">Largura (px)<input type="number" id="swarmCustomW" value="832" min="256" max="2048" step="64" /></label>
+              <label class="field">Altura (px)<input type="number" id="swarmCustomH" value="1216" min="256" max="2048" step="64" /></label>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);" id="swarmResPreview">Resolução: 832 × 1216 px</div>
+            <label class="field">Estilo Visual Extra<input type="text" id="swarmStyleInput" value="masterpiece, best quality, detailed lighting" /></label>
+            <label class="field">Prompt Negativo<textarea id="swarmNegInput" class="small" rows="2">worst quality, low quality, blurry, watermark, text, bad anatomy, extra fingers</textarea></label>
+            <div class="row-2">
+              <label class="field">Steps<input type="number" id="swarmStepsInput" value="20" min="1" max="60" /></label>
+              <label class="field">CFG Scale<input type="number" id="swarmCfgInput" value="5.5" min="1" max="15" step="0.5" /></label>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:11.5px;color:var(--accent-light);font-weight:600;" data-i18n="swarm.loras_title">LoRAs (máx. 5)</span>
+              <button type="button" class="btn btn-sm" id="addSwarmLoraBtn" data-i18n="swarm.add_lora">+ ADD LoRA</button>
+            </div>
+            <div class="lora-slots-container" id="swarmLorasContainer"></div>
+            <button class="btn btn-sm" id="saveDefaultSwarmBtn" data-i18n="swarm.save_default" title="Sempre carregar este checkpoint, LoRAs e parâmetros do SwarmUI como padrão">⭐ Definir SwarmUI como Default</button>
+          </div>
+
+          <div class="drawer-section">
+            <h3>Aparência &amp; Backup</h3>
+            <label class="field">Fundo do Chat (URL)<input type="text" id="bgUrlInput" placeholder="Vazio = avatar do bot" /></label>
+            <label class="field">Desfoque (Blur)<input type="range" id="bgBlurRange" min="0" max="24" value="10" /></label>
+            <label class="field">Opacidade do Fundo<input type="range" id="bgOpacityRange" min="0" max="0.6" step="0.05" value="0.22" /></label>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" id="exportChatBtn" style="flex:1;">Exportar Chat</button>
+              <input type="file" id="importChatInput" accept=".json" hidden />
+              <button class="btn btn-sm" id="importChatBtn" style="flex:1;">Importar Chat</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. BOT STUDIO VIEW (WITH AI CHARACTER GENERATOR) -->
+    <section class="view" id="view-bot-studio">
+      <div class="page-wrap">
+        <div class="page-header">
+          <div>
+            <h2>Bot Studio (V2/V3 &amp; Gerador IA)</h2>
+            <div style="font-size:12px;color:var(--text-muted);">Crie manualmente ou gere personagens completos + avatar no SwarmUI com a IA.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="token-badge" id="studioTokenCount">~0 tokens</span>
+            <button class="btn btn-primary" id="bsToggleAiBtn">✨ Gerar com IA</button>
+            <select id="studioLoadBotSelect" style="width:190px;"></select>
+            <input type="file" id="studioImportFile" accept=".png,.json" hidden />
+            <button class="btn" id="studioImportBtn">Importar</button>
+            <button class="btn" id="studioNewBotBtn">Novo</button>
+            <button class="btn btn-primary" id="studioSaveBotBtn">Salvar Bot</button>
+          </div>
+        </div>
+
+        <!-- AI CHARACTER GENERATOR PANEL -->
+        <div class="ai-gen-box" id="bsAiPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong style="font-size:14px;color:var(--accent-light);">✨ Gerador de Personagem com IA + Avatar SwarmUI</strong>
+            <div class="sort-group" id="bsAiModeGroup">
+              <button type="button" class="sort-pill active" data-mode="original">Personagem Próprio</button>
+              <button type="button" class="sort-pill" data-mode="existing">Personagem Já Existente (Obra/Wiki)</button>
+            </div>
+          </div>
+          <div class="row-2">
+            <label class="field">Nome do Personagem<input type="text" id="bsAiName" placeholder="Ex: Asuka Langley (ou deixe vazio no modo próprio)" /></label>
+            <label class="field" id="bsAiWorkWrap" style="display:none;">Nome da Obra / Universo *<input type="text" id="bsAiWork" placeholder="Ex: Neon Genesis Evangelion" /></label>
+          </div>
+          <label class="field" id="bsAiTraitsLabel">Características Essenciais (aparência, roupas, personalidade, espécie)<textarea class="small" id="bsAiTraits" rows="2" placeholder="Ex: Garota elfa de cabelo prateado longo, olhos dourados, vestido medieval escuro, sarcástica..."></textarea></label>
+          <label class="field">Contexto do Cenário Inicial (onde a conversa começa com {{user}})<textarea class="small" id="bsAiScenario" rows="2" placeholder="Ex: Vocês se encontram em uma taberna chuvosa à meia-noite após uma batalha..."></textarea></label>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+            <label class="check"><input type="checkbox" id="bsAiGenAvatar" checked /> Gerar Avatar no SwarmUI automaticamente</label>
+            <button class="btn btn-sm" id="bsAiResearchBtn" style="display:none;">1. Pesquisar Wiki + Tags + Imagens</button>
+            <button class="btn btn-primary" id="bsAiGenerateBtn">✨ Gerar Personagem Completo</button>
+          </div>
+          <div id="bsAiStatus" style="font-size:12px;color:var(--text-muted);"></div>
+          <div id="bsAiResearchBox" style="display:none;flex-direction:column;gap:8px;">
+            <div id="bsAiTagsFound" style="font-size:12px;color:var(--accent-light);"></div>
+            <div id="bsAiWikiSources" style="font-size:11.5px;color:var(--text-muted);"></div>
+            <div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:5px;">Imagens de referência (clique em qualquer uma para usar como avatar se preferir):</div>
+              <div class="ref-img-strip" id="bsAiRefImages"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <div class="studio-sidebar">
+            <input type="file" id="studioAvatarFile" accept="image/*" hidden />
+            <div class="studio-avatar-box" id="studioAvatarBox" title="Clique para enviar avatar">
+              <span style="color:var(--text-muted);font-size:13px;text-align:center;padding:12px;">Clique para escolher<br/>Avatar PNG/JPG</span>
+            </div>
+            <button class="btn btn-sm btn-primary" id="studioUpdaterBtn">🔄 Bot Updater</button>
+            <button class="btn btn-sm" id="studioExportPngBtn">Exportar .PNG (V2/V3)</button>
+            <button class="btn btn-sm" id="studioExportJsonBtn">Exportar .JSON (V2)</button>
+            <button class="btn btn-sm btn-danger" id="studioDeleteBotBtn">Apagar Bot</button>
+          </div>
+
+          <div class="studio-form">
+            <div class="row-2">
+              <label class="field">Nome do Personagem *<input type="text" id="bsName" placeholder="Ex: Lyra, a Taberneira" /></label>
+              <label class="field">Criador / Autor<input type="text" id="bsCreator" placeholder="Seu nome" /></label>
+            </div>
+            <div class="row-2">
+              <label class="field">Tags (vírgula)<input type="text" id="bsTags" placeholder="fantasy, rpg, uncensored" /></label>
+              <label class="field">Versão<input type="text" id="bsVersion" value="1.0" /></label>
+            </div>
+            <label class="field">Descrição (aparência, roupas, história)<textarea class="small" id="bsDesc" rows="5"></textarea></label>
+            <label class="field">Personalidade<textarea class="small" id="bsPers" rows="3"></textarea></label>
+            <label class="field">Cenário<textarea class="small" id="bsScen" rows="3"></textarea></label>
+            <label class="field">Primeira Mensagem (first_mes)<textarea class="small" id="bsFirst" rows="4"></textarea></label>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:12px;color:var(--accent-light);font-weight:600;">Saudações Alternativas</span>
+                <button class="btn btn-sm" id="addGreetingBtn">+ Adicionar</button>
+              </div>
+              <div id="bsGreetingsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <label class="field">Exemplo de Diálogo (mes_example)<textarea class="small" id="bsExample" rows="3"></textarea></label>
+            <div class="row-2">
+              <label class="field">System Prompt Customizado<textarea class="small" id="bsSysPrompt" rows="3"></textarea></label>
+              <label class="field">Post-History Instructions<textarea class="small" id="bsPostHist" rows="3"></textarea></label>
+            </div>
+            <div class="row-2">
+              <label class="field">Depth Prompt<input type="text" id="bsDepthPrompt" /></label>
+              <label class="field">Profundidade (Depth)<input type="number" id="bsDepthNum" value="4" min="0" max="20" /></label>
+            </div>
+            <label class="field">Notas do Criador<textarea class="small" id="bsNotes" rows="2"></textarea></label>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-size:12px;color:var(--accent-light);font-weight:600;">Lorebook / World Info</span>
+                <button class="btn btn-sm" id="addLoreBtn">+ Entrada</button>
+              </div>
+              <div id="bsLoreList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PERSONA STUDIO VIEW (WITH AI PERSONA GENERATOR) -->
+    <section class="view" id="view-persona-studio">
+      <div class="page-wrap">
+        <div class="page-header">
+          <div>
+            <h2>Persona Studio &amp; Gerador IA</h2>
+            <div style="font-size:12px;color:var(--text-muted);">Crie manualmente ou gere personas (próprias ou existentes) com avatar no SwarmUI.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="token-badge" id="personaTokenCount">~0 tokens</span>
+            <button class="btn btn-primary" id="psToggleAiBtn">✨ Gerar com IA</button>
+            <select id="psLoadSelect" style="width:190px;"></select>
+            <input type="file" id="psImportFile" accept=".json,.txt,.md" hidden />
+            <button class="btn" id="psImportBtn">Importar</button>
+            <button class="btn" id="psNewBtn">Nova</button>
+            <button class="btn btn-primary" id="psSaveBtn">Salvar Persona</button>
+          </div>
+        </div>
+
+        <!-- AI PERSONA GENERATOR PANEL -->
+        <div class="ai-gen-box" id="psAiPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong style="font-size:14px;color:var(--accent-light);">✨ Gerador de Persona com IA + Avatar SwarmUI</strong>
+            <div class="sort-group" id="psAiModeGroup">
+              <button type="button" class="sort-pill active" data-mode="original">Persona Própria</button>
+              <button type="button" class="sort-pill" data-mode="existing">Personagem Já Existente (Obra/Wiki)</button>
+            </div>
+          </div>
+          <div class="row-2">
+            <label class="field">Nome da Persona<input type="text" id="psAiName" placeholder="Ex: Shinji Ikari ou Alex" /></label>
+            <label class="field" id="psAiWorkWrap" style="display:none;">Nome da Obra / Universo *<input type="text" id="psAiWork" placeholder="Ex: Neon Genesis Evangelion" /></label>
+          </div>
+          <label class="field">Características Essenciais (aparência, roupas, personalidade)<textarea class="small" id="psAiTraits" rows="2" placeholder="Descreva traços físicos, roupas e estilo..."></textarea></label>
+          <label class="field">Contexto do Cenário (opcional)<input type="text" id="psAiScenario" placeholder="Ex: Piloto recém-chegado à NERV em Tokyo-3" /></label>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+            <label class="check"><input type="checkbox" id="psAiGenAvatar" checked /> Gerar Avatar da Persona no SwarmUI</label>
+            <button class="btn btn-primary" id="psAiGenerateBtn">✨ Gerar Persona Completa</button>
+          </div>
+          <div id="psAiStatus" style="font-size:12px;color:var(--text-muted);"></div>
+          <div class="ref-img-strip" id="psAiRefImages"></div>
+        </div>
+
+        <div class="studio-grid">
+          <div class="studio-sidebar">
+            <input type="file" id="psAvatarFile" accept="image/*" hidden />
+            <div class="studio-avatar-box" id="psAvatarBox" title="Clique para enviar avatar da Persona">
+              <span style="color:var(--text-muted);font-size:13px;text-align:center;padding:12px;">Avatar da Persona<br/>(opcional)</span>
+            </div>
+            <button class="btn btn-sm" id="psExportBtn">Exportar .JSON</button>
+            <button class="btn btn-sm btn-danger" id="psDeleteBtn">Apagar Persona</button>
+          </div>
+          <div class="studio-form">
+            <div class="row-2">
+              <label class="field">Nome da Persona *<input type="text" id="psName" placeholder="Ex: Alex" /></label>
+              <label class="field">Título / Papel<input type="text" id="psTitle" placeholder="Ex: Viajante, Piloto..." /></label>
+            </div>
+            <label class="field">Descrição da Persona<textarea class="small" id="psDesc" rows="10"></textarea></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. IMAGE GENERATOR AGENT TAB -->
+    <section class="view" id="view-image-agent">
+      <div class="page-wrap">
+        <div class="page-header">
+          <div>
+            <h2>Agente Gerador de Imagem (BotBooru + Danbooru + Rule34)</h2>
+            <div style="font-size:12px;color:var(--text-muted);" id="iaTagStats">Carregando dicionários...</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="iaProfileSelect" style="width:240px;"></select>
+            <button class="btn" id="iaNewProfileBtn">+ Novo Perfil</button>
+            <button class="btn btn-primary" id="iaSaveProfileBtn">Salvar &amp; Ativar</button>
+            <button class="btn btn-sm btn-danger" id="iaDeleteProfileBtn">Apagar</button>
+            <button class="btn btn-sm" id="iaResetDefaultsBtn">Padrões</button>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <div class="studio-sidebar">
+            <h3 style="font-size:11.5px;text-transform:uppercase;color:var(--accent-light);">Explorador de Tags (SwarmUI)</h3>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="iaTagSearchInput" placeholder="Buscar tag..." />
+              <select id="iaTagSourceSelect" style="width:100px;">
+                <option value="both">Ambos</option>
+                <option value="danbooru">Danbooru</option>
+                <option value="r34">Rule34</option>
+              </select>
+            </div>
+            <div id="iaTagResults" style="display:flex;flex-direction:column;gap:3px;max-height:360px;overflow-y:auto;"></div>
+          </div>
+
+          <div class="studio-form">
+            <div class="row-2">
+              <label class="field">Nome do Perfil *<input type="text" id="iaName" /></label>
+              <label class="field">Modelo LLM do Agente<select id="iaModelSelect"></select></label>
+            </div>
+            <label class="field">Perfil / System Prompt do Agente<textarea class="small" id="iaSystemPrompt" rows="8"></textarea></label>
+            <div class="row-2">
+              <label class="field">Prefixo (Qualidade)<input type="text" id="iaPrefix" /></label>
+              <label class="field">Sufixo / Estilo Fixo<input type="text" id="iaSuffix" /></label>
+            </div>
+            <label class="field">Prompt Negativo do Agente<textarea class="small" id="iaNegPrompt" rows="2"></textarea></label>
+            <div class="row-2">
+              <label class="field">Temperatura (<span id="iaTempVal">0.25</span>)<input type="range" id="iaTempRange" min="0.05" max="1.2" step="0.05" value="0.25" /></label>
+              <label class="field">Max Tokens<input type="number" id="iaMaxTokens" value="380" min="80" max="1000" step="20" /></label>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+              <label class="check"><input type="checkbox" id="iaUseBotbooru" checked /> BotBooru Tags</label>
+              <label class="check"><input type="checkbox" id="iaUseDanbooru" checked /> Danbooru (SwarmUI)</label>
+              <label class="check"><input type="checkbox" id="iaUseR34" checked /> Rule34 (SwarmUI)</label>
+              <label class="check"><input type="checkbox" id="iaCanonicalize" checked /> Normalizar Aliases</label>
+            </div>
+            <div class="lore-item">
+              <strong style="font-size:12px;color:var(--accent-light);">Playground ao Vivo</strong>
+              <textarea class="small" id="iaTestScene" rows="3" placeholder="Cole uma cena para testar..."></textarea>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="iaRunTestBtn">Testar Prompt</button>
+                <button class="btn btn-sm" id="iaRunSwarmTestBtn">Testar &amp; Gerar no SwarmUI</button>
+              </div>
+              <div id="iaTestOutput" style="font-size:12px;color:var(--text-muted);white-space:pre-wrap;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. BOTBOORU VIEW -->
+    <section class="view" id="view-botbooru">
+      <div class="page-wrap">
+        <div class="page-header" style="margin-bottom:12px;">
+          <div>
+            <h2>BotBooru — Character Gallery</h2>
+            <div style="font-size:12px;color:var(--text-muted);">API oficial <code>botbooru.com</code> com busca avançada, filtros, tags e download em 1 clique.</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="status-pill" id="booruAuthStatus">Conta: Visitante</div>
+            <button class="btn btn-sm" id="booruToggleLoginBtn">Entrar na Conta</button>
+          </div>
+        </div>
+
+        <div class="booru-adv-panel" id="booruLoginPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;color:var(--accent-light);">Login BotBooru</strong>
+            <button class="btn btn-sm btn-danger" id="booruLogoutBtn">Desconectar</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="booruUser" style="flex:1;min-width:150px;" placeholder="Usuário" />
+            <input type="password" id="booruPass" style="flex:1;min-width:150px;" placeholder="Senha" />
+            <button class="btn btn-primary" id="booruLoginSubmitBtn">Entrar</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:8px;">
+            <input type="text" id="booruDirectUrl" style="flex:1;min-width:220px;" placeholder="Link direto ou ID do BotBooru..." />
+            <button class="btn btn-sm" id="booruImportUrlBtn">Importar</button>
+          </div>
+        </div>
+
+        <div class="booru-shell">
+          <aside class="booru-sidebar">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:11.5px;text-transform:uppercase;color:var(--accent-light);">Tags Populares</strong>
+              <button class="msg-act-btn" id="booruClearSearchBtn">Limpar</button>
+            </div>
+            <div id="booruTopTags" style="display:flex;flex-direction:column;gap:2px;"></div>
+          </aside>
+
+          <div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <input type="text" id="booruSearchInput" class="search-input" style="flex:1;" placeholder="Search by name or tag..." />
+              <button class="btn" id="booruAdvToggleBtn">Avançado ▾</button>
+              <button class="btn btn-primary" id="booruSearchBtn">Pesquisar</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+              <button class="msg-act-btn" data-booru-op="name:">Name</button>
+              <button class="msg-act-btn" data-booru-op="~">Match any</button>
+              <button class="msg-act-btn" data-booru-op="artist:">Artist</button>
+              <button class="msg-act-btn" data-booru-op="-">Exclude</button>
+              <label class="check" style="margin-left:auto;font-size:12px;"><input type="checkbox" id="booruSfwOnly" /> SFW Only</label>
+              <label class="check" style="font-size:12px;"><input type="checkbox" id="booruHideAi" /> Hide AI</label>
+            </div>
+            <div class="booru-adv-panel" id="booruAdvPanel">
+              <label class="field">Search inside the writing<input type="text" id="booruWritingInput" placeholder="Palavras dentro da ficha..." /></label>
+              <div class="row-2">
+                <label class="field">From date<input type="date" id="booruDateFrom" /></label>
+                <label class="field">To date<input type="date" id="booruDateTo" /></label>
+              </div>
+            </div>
+            <div class="booru-sort-bar">
+              <div class="sort-group" id="booruSortGroup">
+                <button class="sort-pill active" data-sort="latest">Latest</button>
+                <button class="sort-pill" data-sort="random">Random</button>
+                <button class="sort-pill" data-sort="favorites">Favorited</button>
+                <button class="sort-pill" data-sort="views">Viewed</button>
+                <button class="sort-pill" data-sort="downloads">Downloads</button>
+                <button class="sort-pill" data-sort="curated">Curated</button>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <select id="booruTimeWindow" style="width:auto;padding:5px 8px;font-size:12px;">
+                  <option value="all">All Time</option>
+                  <option value="day">24 Hours</option>
+                  <option value="week">1 Week</option>
+                  <option value="month">1 Month</option>
+                </select>
+                <select id="booruPerPage" style="width:auto;padding:5px 8px;font-size:12px;" title="Quantidade de resultados por página">
+                  <option value="12">12 / pág</option>
+                  <option value="24" selected>24 / pág</option>
+                  <option value="48">48 / pág</option>
+                  <option value="unlimited" data-i18n="booru.unlimited">∞ Sem limite</option>
+                </select>
+                <button class="btn btn-sm" id="booruPrevPage">◀</button>
+                <span id="booruPageLabel" style="font-size:12px;color:var(--text-muted);">Pág 1</span>
+                <button class="btn btn-sm" id="booruNextPage">▶</button>
+              </div>
+            </div>
+            <div class="booru-active-tags" id="booruActiveTagsBar"></div>
+            <div id="booruStatus" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"></div>
+            <div class="cards-grid" id="booruGrid"></div>
+            <div class="booru-bottom-pager" id="booruBottomPager" style="display:none;">
+              <button class="btn btn-sm" id="booruPrevPageBottom" data-i18n="booru.prev">◀ Anterior</button>
+              <span id="booruPageLabelBottom" style="font-size:12.5px;color:var(--text-muted);font-weight:600;">Pág 1</span>
+              <button class="btn btn-sm" id="booruNextPageBottom" data-i18n="booru.next">Próxima ▶</button>
+              <button class="btn btn-sm btn-primary" id="booruLoadMoreBtn" style="display:none;" data-i18n="booru.load_more">Carregar mais bots</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SETTINGS VIEW (2 CATEGORIES: SYSTEM/AI/NETWORK + SITE CUSTOMIZATION) -->
+    <section class="view" id="view-settings">
+      <div class="page-wrap">
+        <div class="page-header">
+          <div>
+            <h2>⚙ Configurações Gerais</h2>
+            <div style="font-size:12px;color:var(--text-muted);">Gerencie LM Studio, LLM, SwarmUI, Rede/IP e personalize totalmente a aparência e layout do site.</div>
+          </div>
+          <div class="settings-tabs" id="settingsCatTabs" style="margin-bottom:0;">
+            <button type="button" class="btn btn-primary" data-scat="system">🤖 Sistema, IA &amp; Rede</button>
+            <button type="button" class="btn" data-scat="appearance">🎨 Personalização do Site</button>
+          </div>
+        </div>
+
+        <!-- CATEGORY 1: SYSTEM, AI, SWARMUI, LM STUDIO & IP -->
+        <div class="settings-cat-pane active" id="scat-system">
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;">Conexões, Multi-Backend LLM &amp; Rede / IP</h3>
+            <div class="row-2">
+              <label class="field"><span data-i18n="settings.llm_backend">Backend LLM (OpenAI-Compatible)</span>
+                <select id="cfgLlmBackend">
+                  <option value="lmstudio">LM Studio (http://127.0.0.1:1234)</option>
+                  <option value="ollama">Ollama (http://127.0.0.1:11434)</option>
+                  <option value="koboldcpp">koboldcpp (http://127.0.0.1:5001)</option>
+                  <option value="custom">Outro / OpenAI-Compatible Custom</option>
+                </select>
+              </label>
+              <label class="field"><span data-i18n="settings.llm_url">URL do Servidor LLM</span><input type="text" id="cfgLmsUrl" placeholder="http://127.0.0.1:1234" /></label>
+            </div>
+            <div class="row-2">
+              <label class="field"><span data-i18n="settings.llm_key">API Key (Opcional — vazio para local)</span><input type="password" id="cfgLlmApiKey" placeholder="sk-... (opcional)" /></label>
+              <label class="field"><span data-i18n="settings.swarm_url">URL do SwarmUI API</span><input type="text" id="cfgSwarmUrl" placeholder="http://127.0.0.1:7801" /></label>
+            </div>
+            <label class="field"><span data-i18n="settings.swarm_dir">Pasta Local do SwarmUI (auto-detectada — opcional)</span><input type="text" id="cfgSwarmDir" placeholder="Ex: C:\SwarmUI ou ~/SwarmUI (deixe vazio para auto-detectar)" /></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn btn-sm" id="cfgTestConnBtn">🔍 Testar Conexões (LLM &amp; SwarmUI)</button>
+              <button class="btn btn-sm" id="cfgOpenNetBtn">📱 Ver IPs &amp; QR Code da Rede</button>
+              <span id="cfgConnStatus" style="font-size:12px;color:var(--text-muted);"></span>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="file" id="cfgTagCsvFile" accept=".csv" hidden />
+              <select id="cfgTagCsvTarget" style="width:auto;padding:5px 8px;font-size:12px;">
+                <option value="danbooru">Danbooru CSV</option>
+                <option value="r34">Rule34 CSV</option>
+              </select>
+              <button class="btn btn-sm" id="cfgImportCsvBtn" data-i18n="settings.import_csv">📂 Importar CSV de Tags</button>
+              <span id="cfgTagStatsText" style="font-size:11.5px;color:var(--text-muted);"></span>
+            </div>
+          </div>
+
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;">LM Studio / LLM Padrão (Default)</h3>
+            <div class="row-2">
+              <label class="field">Modelo LLM Padrão<select id="cfgDefLlmModel"></select></label>
+              <label class="field">Tamanho da Resposta Padrão
+                <select id="cfgDefRespLen">
+                  <option value="none">Livre</option>
+                  <option value="short">Curta (1–2 parágrafos)</option>
+                  <option value="medium">Média (3–5 parágrafos)</option>
+                  <option value="long">Longa (detalhada)</option>
+                </select>
+              </label>
+            </div>
+            <div class="row-2">
+              <label class="field">Temperatura Padrão (<span id="cfgDefTempVal">0.85</span>)<input type="range" id="cfgDefTemp" min="0.1" max="1.5" step="0.05" value="0.85" /></label>
+              <label class="field">Max Tokens Padrão (1024 – 16384)<input type="number" id="cfgDefMaxTok" value="4096" min="1024" max="16384" step="256" /></label>
+            </div>
+            <label class="field">Intervalo de Memória Automática (mensagens por capítulo)<input type="number" id="cfgMemInterval" value="25" min="5" max="100" /></label>
+          </div>
+
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;">SwarmUI Padrão (Default)</h3>
+            <label class="field">Checkpoint Principal Padrão<select id="cfgDefSwarmModel"></select></label>
+            <div class="row-2">
+              <label class="field">Tamanho Base Padrão
+                <select id="cfgDefSwarmBaseSize">
+                  <option value="512">512 px</option>
+                  <option value="768">768 px</option>
+                  <option value="1024" selected>1024 px</option>
+                  <option value="1280">1280 px</option>
+                  <option value="1536">1536 px</option>
+                </select>
+              </label>
+              <label class="field">Proporção Padrão
+                <select id="cfgDefSwarmAspect">
+                  <option value="auto">🤖 IA Decide (Automático)</option>
+                  <option value="portrait" selected>Retrato (2:3)</option>
+                  <option value="square">Quadrado (1:1)</option>
+                  <option value="landscape">Paisagem (3:2)</option>
+                  <option value="wide">Widescreen (16:9)</option>
+                  <option value="tall">Vertical (9:16)</option>
+                  <option value="custom">Personalizado</option>
+                </select>
+              </label>
+            </div>
+            <div class="row-2" id="cfgDefCustomResWrap" style="display:none;">
+              <label class="field">Largura Padrão (px)<input type="number" id="cfgDefSwarmCustomW" value="832" min="256" max="2048" step="64" /></label>
+              <label class="field">Altura Padrão (px)<input type="number" id="cfgDefSwarmCustomH" value="1216" min="256" max="2048" step="64" /></label>
+            </div>
+            <div class="row-2">
+              <label class="field">Steps Padrão<input type="number" id="cfgDefSwarmSteps" value="20" min="1" max="60" /></label>
+              <label class="field">CFG Scale Padrão<input type="number" id="cfgDefSwarmCfg" value="5.5" min="1" max="15" step="0.5" /></label>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--accent-light);font-weight:600;">LoRAs Padrão (máx. 5)</span>
+              <button type="button" class="btn btn-sm" id="cfgAddDefLoraBtn">+ ADD LoRA</button>
+            </div>
+            <div class="lora-slots-container" id="cfgDefLorasContainer"></div>
+            <label class="field">Estilo Visual Extra Padrão<input type="text" id="cfgDefSwarmStyle" /></label>
+            <label class="field">Prompt Negativo Padrão<textarea id="cfgDefSwarmNeg" class="small" rows="2"></textarea></label>
+            <label class="check"><input type="checkbox" id="cfgAutoIllustrate" /> Auto-Ilustrar cenas após cada resposta do bot</label>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button class="btn btn-primary" id="cfgSaveSystemBtn" data-i18n="settings.save_system">💾 Salvar Configurações do Sistema</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CATEGORY 2: SITE PERSONALIZATION (LANGUAGE, 6 MIGRATION LAYOUTS, COLORS, SIZES, PANELS) -->
+        <div class="settings-cat-pane" id="scat-appearance">
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;" data-i18n="settings.language">Idioma &amp; Layout de Migração</h3>
+            <label class="field"><span data-i18n="settings.language">Idioma da Interface</span>
+              <select id="cfgLanguage" style="max-width:280px;">
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="en-US">English (International)</option>
+              </select>
+            </label>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;" data-i18n="settings.layout_preset">Escolha um layout familiar para migrar de outras plataformas ou use o padrão Local Tavern:</div>
+            <div class="layout-preset-grid" id="layoutPresetsGrid">
+              <button type="button" class="layout-preset-card active" data-layout="local-tavern">
+                <strong>🏠 Local Tavern (Padrão)</strong>
+                <span>Barra lateral vertical limpa + paleta neutra (preto/cinza).</span>
+              </button>
+              <button type="button" class="layout-preset-card" data-layout="cai">
+                <strong>💬 Character.AI Style</strong>
+                <span>Minimalista com foco em diálogo centralizado e bolhas suaves.</span>
+              </button>
+              <button type="button" class="layout-preset-card" data-layout="chub">
+                <strong>📚 Chub.ai / Venus Style</strong>
+                <span>Barra superior + galeria densa focada em tags e descoberta.</span>
+              </button>
+              <button type="button" class="layout-preset-card" data-layout="sillytavern">
+                <strong>🍷 SillyTavern Classic</strong>
+                <span>Toolbar superior + chat translúcido sobre fundo full-bleed.</span>
+              </button>
+              <button type="button" class="layout-preset-card" data-layout="janitor">
+                <strong>✨ JanitorAI / Agnai</strong>
+                <span>Cards amplos em destaque + bolhas de alto contraste.</span>
+              </button>
+              <button type="button" class="layout-preset-card" data-layout="tavern-gold">
+                <strong>🏮 Local Tavern Gold</strong>
+                <span>Barra lateral com acentos dourados e azul noturno.</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;">Paleta de Cores</h3>
+            <div class="color-swatches" id="themePresetsBar">
+              <button type="button" class="swatch-btn" data-theme="neutral"><span class="swatch-dot" style="background:#d4d4d8;"></span>Neutro (Padrão)</button>
+              <button type="button" class="swatch-btn" data-theme="tavern"><span class="swatch-dot" style="background:#f59e0b;"></span>Local Tavern (Ouro)</button>
+              <button type="button" class="swatch-btn" data-theme="violet"><span class="swatch-dot" style="background:#7c3aed;"></span>Violeta (CT)</button>
+              <button type="button" class="swatch-btn" data-theme="cyber"><span class="swatch-dot" style="background:#38bdf8;"></span>Cyberpunk Ciano</button>
+              <button type="button" class="swatch-btn" data-theme="emerald"><span class="swatch-dot" style="background:#10b981;"></span>Esmeralda Escuro</button>
+            </div>
+            <div class="row-2" style="margin-top:6px;">
+              <label class="field">Cor de Fundo Principal<input type="color" id="uiBgColor" value="#0a0a0c" style="height:36px;padding:2px;" /></label>
+              <label class="field">Cor dos Cards / Painéis<input type="color" id="uiCardColor" value="#19191f" style="height:36px;padding:2px;" /></label>
+            </div>
+            <div class="row-2">
+              <label class="field">Cor de Destaque (Botões / Links)<input type="color" id="uiAccentColor" value="#d4d4d8" style="height:36px;padding:2px;" /></label>
+              <label class="field">Cor do Texto<input type="color" id="uiTextColor" value="#f3f4f6" style="height:36px;padding:2px;" /></label>
+            </div>
+          </div>
+
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;">Tamanhos &amp; Proporções</h3>
+            <div class="row-2">
+              <label class="field">Tamanho da Fonte (<span id="uiFontSizeVal">14px</span>)<input type="range" id="uiFontSize" min="12" max="18" step="1" value="14" /></label>
+              <label class="field">Arredondamento dos Cantos (<span id="uiRadiusVal">8px</span>)<input type="range" id="uiRadius" min="0" max="18" step="2" value="8" /></label>
+            </div>
+            <div class="row-2">
+              <label class="field">Largura Máxima do Chat (<span id="uiChatWVal">920px</span>)<input type="range" id="uiChatW" min="720" max="1400" step="40" value="920" /></label>
+              <label class="field">Tamanho dos Cards na Galeria
+                <select id="uiCardSize">
+                  <option value="180px">Compacto</option>
+                  <option value="220px" selected>Médio (Padrão)</option>
+                  <option value="270px">Grande</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;">Localização de Painéis &amp; Elementos</h3>
+            <div class="row-2">
+              <label class="field">Posição do Painel de Config no Chat
+                <select id="uiPanelSide">
+                  <option value="right">Direita (Padrão)</option>
+                  <option value="left">Esquerda (Invertido)</option>
+                </select>
+              </label>
+              <label class="field">Posição da Barra Principal (Desktop)
+                <select id="uiNavPos">
+                  <option value="top">Topo (Padrão)</option>
+                  <option value="bottom">Base (Inferior)</option>
+                </select>
+              </label>
+            </div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;">
+              <label class="check"><input type="checkbox" id="uiShowHero" checked /> Exibir Banner Hero na Página Principal</label>
+              <label class="check"><input type="checkbox" id="uiShowGalleryBg" checked /> Exibir Imagem de Fundo na Galeria</label>
+              <label class="check"><input type="checkbox" id="uiShowSplash" checked /> Exibir Splash Screen ao Abrir</label>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+              <button class="btn" id="uiResetNeutralBtn">↺ Restaurar Neutro Padrão</button>
+              <button class="btn btn-primary" id="uiSaveAppearanceBtn">💾 Salvar Personalização</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-bottom-nav" style="grid-template-columns:repeat(7,1fr);" aria-label="Navegação Mobile">
+      <button class="mob-nav-btn active" data-view="gallery"><span class="mob-nav-pill">🏠</span><span>Bots</span></button>
+      <button class="mob-nav-btn" data-view="chat"><span class="mob-nav-pill">💬</span><span>Chat</span></button>
+      <button class="mob-nav-btn" data-view="bot-studio"><span class="mob-nav-pill">✨</span><span>Bot</span></button>
+      <button class="mob-nav-btn" data-view="persona-studio"><span class="mob-nav-pill">👤</span><span>Persona</span></button>
+      <button class="mob-nav-btn" data-view="image-agent"><span class="mob-nav-pill">🎨</span><span>Img</span></button>
+      <button class="mob-nav-btn" data-view="botbooru"><span class="mob-nav-pill">🔎</span><span>Booru</span></button>
+      <button class="mob-nav-btn" data-view="settings"><span class="mob-nav-pill">⚙</span><span>Config</span></button>
+    </nav>
+  </div>
+
+  <!-- BOTBOORU DETAIL MODAL -->
+  <div class="booru-modal-backdrop" id="booruModalBackdrop">
+    <div class="booru-modal" id="booruModalContent"></div>
+  </div>
+
+  <!-- IMAGE INSPECTOR & EDITOR MODAL (CLICK ANY GENERATED IMAGE IN CHAT) -->
+  <div class="booru-modal-backdrop" id="imgInspectorBackdrop">
+    <div class="booru-modal" style="width:920px;grid-template-columns:320px 1fr;">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <img id="imgInspPreview" src="" alt="Preview" style="width:100%;border-radius:10px;border:1px solid var(--border);background:#090d16;" />
+        <a id="imgInspDownload" href="#" download class="btn btn-sm" style="text-align:center;text-decoration:none;">💾 Baixar Imagem</a>
+        <div id="imgInspStatus" style="font-size:12px;color:var(--text-muted);"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;min-width:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:15px;color:var(--accent-light);">🎨 Parâmetros da Imagem (Editável)</h3>
+          <button class="btn btn-sm" id="closeImgInspBtn">✕</button>
+        </div>
+        <label class="field">Prompt Usado<textarea id="imgInspPrompt" class="small" rows="4"></textarea></label>
+        <label class="field">Prompt Negativo<textarea id="imgInspNeg" class="small" rows="2"></textarea></label>
+        <label class="field">Modelo / Checkpoint<select id="imgInspModel"></select></label>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;color:var(--accent-light);font-weight:600;">LoRAs (máx. 5)</span>
+          <button type="button" class="btn btn-sm" id="imgInspAddLoraBtn">+ ADD LoRA</button>
+        </div>
+        <div class="lora-slots-container" id="imgInspLorasContainer"></div>
+        <div class="row-2">
+          <label class="field">Largura (px)<input type="number" id="imgInspW" value="832" min="256" max="2048" step="64" /></label>
+          <label class="field">Altura (px)<input type="number" id="imgInspH" value="1216" min="256" max="2048" step="64" /></label>
+        </div>
+        <div class="row-2">
+          <label class="field">Steps<input type="number" id="imgInspSteps" value="20" min="1" max="60" /></label>
+          <label class="field">CFG Scale<input type="number" id="imgInspCfg" value="5.5" min="1" max="15" step="0.5" /></label>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn btn-primary" id="imgInspRegenBtn" style="flex:1;">🔄 Regerar Imagem com Alterações</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOT UPDATER MODAL -->
+  <div class="net-modal-backdrop" id="updaterModalBackdrop">
+    <div class="net-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:15px;color:var(--accent-light);">🔄 Bot Updater — <span id="updBotName"></span></h3>
+        <button class="btn btn-sm" id="closeUpdaterModalBtn">✕</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);">
+        Procura este bot no <strong>BotBooru</strong>, <strong>Chub.ai</strong> e <strong>Web</strong>. No modo completo, se não encontrar a ficha completa, ele atualiza <strong>apenas a imagem</strong> mantendo seu bot original intacto!
+      </div>
+      <label class="field">Nome para busca (opcional — padrão: nome do bot)
+        <input type="text" id="updQueryInput" placeholder="Nome exato no BotBooru..." />
+      </label>
+      <label class="field">Link ou ID direto do BotBooru (opcional)
+        <input type="text" id="updUrlInput" placeholder="Ex: https://botbooru.com/character/102186 ou 102186" />
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="updImageOnlyBtn" style="flex:1;">🖼 Atualizar Imagem Apenas</button>
+        <button class="btn btn-primary" id="updFullBotBtn" style="flex:1;">🔄 Atualizar Bot Inteiro</button>
+      </div>
+      <div id="updStatusText" style="font-size:12px;color:var(--text-muted);"></div>
+    </div>
+  </div>
+
+  <!-- NETWORK / QR CODE MODAL (MOBILE, TABLET, CHROMEBOOK) -->
+  <div class="net-modal-backdrop" id="netModalBackdrop">
+    <div class="net-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:15px;color:var(--accent-light);">📱 Conectar Celular, Tablet ou Chromebook</h3>
+        <button class="btn btn-sm" id="closeNetModalBtn">✕</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);">
+        Conecte outro dispositivo na mesma rede Wi-Fi (ou Radmin VPN) e abra o link abaixo ou escaneie o QR Code:
+      </div>
+      <div id="netQrBox" style="display:grid;place-items:center;padding:12px;background:#fff;border-radius:10px;"></div>
+      <div id="netUrlsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="font-size:11px;color:var(--text-muted);">
+        Dica: se o celular não carregar na rede local, libere a porta TCP 3030 no firewall do seu sistema operacional (Windows Defender / UFW).
+      </div>
+    </div>
+  </div>
+
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

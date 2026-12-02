@@ -1,0 +1,22 @@
+{
+  "license": "MIT",
+  "description": "Curated starter visual tags for Local Tavern (works out of the box; automatically enriched when SwarmUI danbooru.csv / rule34.csv are present).",
+  "tags": [
+    "1girl", "1boy", "2girls", "2boys", "solo", "couple", "multiple_girls", "multiple_boys",
+    "masterpiece", "best_quality", "absurdres", "highres", "newest", "detailed_background",
+    "long_hair", "short_hair", "medium_hair", "very_long_hair", "twintails", "ponytail", "braid", "messy_hair", "wavy_hair", "bangs",
+    "black_hair", "blonde_hair", "brown_hair", "red_hair", "white_hair", "silver_hair", "blue_hair", "pink_hair", "purple_hair", "green_hair", "orange_hair",
+    "blue_eyes", "red_eyes", "green_eyes", "yellow_eyes", "amber_eyes", "brown_eyes", "purple_eyes", "pink_eyes", "heterochromia", "glowing_eyes",
+    "smile", "grin", "smirk", "blush", "heavy_blush", "open_mouth", "parted_lips", "frown", "angry", "crying", "tears", "surprised", "embarrassed", "seductive_smile", "sweat", "panting",
+    "looking_at_viewer", "looking_away", "looking_back", "looking_at_another", "eye_contact", "closed_eyes", "wink",
+    "standing", "sitting", "lying", "on_back", "on_side", "on_stomach", "kneeling", "all_fours", "leaning_forward", "arms_up", "crossed_arms", "hands_on_hips", "hug", "kiss", "holding_hands", "embracing",
+    "close-up", "portrait", "upper_body", "cowboy_shot", "full_body", "wide_shot", "from_above", "from_below", "from_behind", "from_side", "pov", "dutch_angle", "depth_of_field", "bokeh",
+    "dress", "shirt", "t-shirt", "blouse", "sweater", "hoodie", "jacket", "coat", "cloak", "cape", "armor", "school_uniform", "maid", "kimono", "bodysuit", "plugsuit", "suit", "jeans", "shorts", "skirt", "miniskirt", "thighhighs", "stockings", "boots", "gloves", "hat", "glasses", "choker", "necklace",
+    "lingerie", "bra", "panties", "bikini", "swimsuit", "topless", "nude", "undressing", "torn_clothes", "unbuttoned", "bare_shoulders", "cleavage", "midriff",
+    "breasts", "small_breasts", "medium_breasts", "large_breasts", "thick_thighs", "curvy", "slender", "muscular", "abs", "toned",
+    "elf", "pointy_ears", "animal_ears", "cat_ears", "fox_ears", "wolf_ears", "tail", "wings", "demon_horns", "horns", "halo", "vampire", "fangs", "cybernetic", "mecha",
+    "indoors", "outdoors", "bedroom", "bed", "tavern", "bar", "castle", "forest", "city", "street", "alley", "beach", "ocean", "mountains", "ruins", "classroom", "office", "kitchen", "bathroom", "balcony", "window", "fireplace", "throne_room", "sci-fi", "futuristic",
+    "day", "sunset", "twilight", "night", "moonlight", "starry_sky", "rain", "snow", "fog", "storm", "fire", "candlelight", "neon_lights", "cinematic_lighting", "dramatic_shadows", "rim_lighting", "backlighting", "sunlight", "volumetric_lighting",
+    "sword", "katana", "staff", "gun", "book", "lantern", "cup", "wine_glass", "laptop", "flower", "petals", "magic", "glowing", "sparks"
+  ]
+}

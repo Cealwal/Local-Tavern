@@ -1,0 +1,170 @@
+<p align="center">
+  <img src="public/assets/github-logo.jpg" alt="Local Tavern Logo" width="180" style="border-radius: 18px;" />
+</p>
+
+<h1 align="center">Local Tavern — Central AI Hub</h1>
+
+<p align="center">
+  <strong>100% Local, Private &amp; Zero-Dependency AI Roleplay, Episodic Memory &amp; SwarmUI Illustration Hub</strong>
+</p>
+
+<p align="center">
+  <a href="README.md">🇺🇸 English</a> &nbsp;|&nbsp; <a href="README.pt-BR.md">🇧🇷 Português (Brasil)</a>
+</p>
+
+<p align="center">
+  <img src="public/assets/tavern-bg.jpg" alt="Local Tavern Banner" width="820" style="border-radius: 12px;" />
+</p>
+
+---
+
+## What is Local Tavern?
+
+**Local Tavern** is a self-hosted, zero-dependency Node.js web application that unites local **LLM Roleplay** (LM Studio, Ollama, koboldcpp, or any OpenAI-compatible server) with **SwarmUI Image Generation**, **4-Layer Episodic World Memory**, **Character Card V2/V3 Studios**, and **BotBooru Discovery** inside a fast, customizable, bilingual interface accessible from your PC, smartphone, tablet, or Chromebook over your local network (LAN).
+
+> **Built with:** Developed using **Google Antigravity** + **Google Gemini**.
+
+---
+
+## Key Capabilities
+
+- **Multi-Backend Local LLM Support**: Connect seamlessly to **LM Studio**, **Ollama**, **koboldcpp**, or any OpenAI-compatible API (with optional Bearer API Key).
+- **4-Layer Episodic World Memory**: Designed for long-form roleplays (1,500+ messages) without exploding VRAM:
+  1. *Recent Sliding Window* (last 24 raw messages)
+  2. *Live World State* (location, outfits, injuries, active quests, relationships)
+  3. *Permanent Core Facts / Canon* (irreversible milestones)
+  4. *Episodic Chapters + BM25 Retrieval* (automatically summarizes every 25 messages and retrieves the most relevant past chapters)
+- **SwarmUI Scene Illustration & Image Agent**:
+  - Dedicated Image Agent extracts faithful Danbooru/Rule34 visual prompts from the exact current RP moment.
+  - **Smart Aspect Ratio**: Choose **"AI Decides (Auto)"**, standard ratios (`2:3`, `1:1`, `3:2`, `16:9`, `9:16`), or **Custom**, paired with **Base Sizes** (`512`, `768`, `1024`, `1280`, `1536` px).
+  - **Up to 5 Dynamic LoRAs**: 2 slots always open + `+ ADD LoRA` button up to 5 concurrent LoRAs with individual weights.
+  - **Click-to-Inspect & Edit Modal**: Clean images in chat — click any generated image to view/edit its prompt, negative prompt, model, LoRAs, resolution, steps, and CFG, and regenerate directly in place.
+  - **Built-in MIT Starter Tag Dictionary** + auto-detection of local SwarmUI `danbooru.csv` / `rule34.csv` + one-click custom CSV tag importer.
+- **Bot Studio & Persona Studio (V2/V3 + AI Generator)**:
+  - Import/export standard SillyTavern `.PNG` (V2 `chara` & V3 `ccv3` chunks) and `.JSON` cards with Lorebooks, Alternate Greetings, Depth Prompts, and Community Regex Scripts.
+  - Generate **Original** or **Existing** (Wiki/Fandom + Reference Images) characters & personas with automatic SwarmUI avatars.
+  - **Safe Bot Updater**: Update missing avatars or full cards from BotBooru / Chub.ai / Web — if full card fetch fails, it safely updates *only the image* while keeping your original bot 100% untouched.
+- **BotBooru Explorer**:
+  - Browse via the public BotBooru REST API (optional user login), click any tag on cards or modals to filter instantly, switch between `12 / 24 / 48` results per page or **Unlimited (Infinite Scroll)**, with top and bottom pagination.
+- **6 Migration Layout Presets & Full Personalization**:
+  - Default sleek **Local Tavern** left-sidebar layout with neutral monochrome palette (Black / Dark Gray / Light Gray).
+  - Switch in 1 click to familiar migration layouts: **Local Tavern Default**, **Character.AI Style**, **Chub.ai / Venus**, **SillyTavern Classic**, **JanitorAI / Agnai**, and **Local Tavern Gold**.
+  - Full **Bilingual UI (English + Portuguese BR)** with instant toggle.
+  - **LAN / Mobile QR Code**: Chat from your phone or tablet on the same Wi-Fi network.
+
+---
+
+## Tested Models
+
+Local Tavern has been actively developed and verified with the following local models:
+
+| Category | Model | Notes |
+|---|---|---|
+| **LLM (Roleplay & Agent)** | **Gemma 4 E4B Uncensored** | Primary tested model for uncensored RP, memory summarization & prompt extraction |
+| **LLM (Roleplay & Agent)** | **Gemma 4 E4B** (Standard) | Tested for general RP, Bot/Persona Studio generation & structured JSON output |
+| **SwarmUI (Images)** | **BananaSplitzXXL 1.2.1** (`bananaSplitzXXL121`) | Tested with Illustrious/Danbooru/R34 tags & multi-LoRA scene generation |
+| **SwarmUI (Images)** | **BananaSplitzXXL v2.0** (`bananaSplitzXXL_v20`) | Tested with Illustrious/Danbooru/R34 tags & multi-LoRA scene generation |
+
+*(Any other OpenAI-compatible LLM and SDXL/Illustrious/Flux checkpoint in SwarmUI will also work.)*
+
+---
+
+## Hardware & Software Requirements
+
+### Estimated PC Hardware
+
+| Tier | GPU (VRAM) | System RAM | CPU | Storage | Experience |
+|---|---|---|---|---|---|
+| **Minimum** | 6–8 GB VRAM (e.g. RTX 3060 8GB / 4060) | 16 GB | 4–6 cores | 15 GB SSD | Smooth 4B–8B quantized LLMs + SDXL 768–1024px |
+| **Recommended** | **12 GB VRAM** (e.g. **RTX 3060 12GB** / RTX 4070) | **32 GB** | **6+ cores** (e.g. i5-10400F+) | 30+ GB SSD | Fast Gemma 4 E4B + BananaSplitzXXL 1024px + multi-LoRA |
+| **Enthusiast** | 16–24 GB VRAM (RTX 3090 / 4080 / 4090) | 32–64 GB | 8+ cores | 50+ GB NVMe | Large LLMs + high-res 1280–1536px + instant switching |
+
+### Required Software
+
+1. **Local Tavern** (either the standalone Windows `.exe` OR **Node.js v20+**).
+2. **At least one Local LLM Server**:
+   - [LM Studio](https://lmstudio.ai/) *(default port `1234`)* — Recommended
+   - [Ollama](https://ollama.com/) *(port `11434`)*
+   - [koboldcpp](https://github.com/LostRuins/koboldcpp) *(port `5001`)*
+3. **Optional (for AI Image Generation)**:
+   - [SwarmUI](https://github.com/mcmonkeyprojects/SwarmUI) *(default port `7801`)*
+
+---
+
+## Installation Guide
+
+### Option 1 — Windows Standalone `.exe` (Easiest — No Node.js Required)
+
+1. Go to the [**Releases**](../../releases) page of this repository and download `LocalTavern.exe` (or the release `.zip` containing `LocalTavern.exe`, `public/`, and `data/`).
+2. Extract the folder anywhere on your PC (e.g. `C:\Local-Tavern`).
+3. Double-click **`LocalTavern.exe`**.
+4. Open your browser at **`http://127.0.0.1:3030`**.
+
+### Option 2 — Windows (`.bat` or Command Prompt / CMD)
+
+Make sure you have [Node.js 20+](https://nodejs.org/) and [Git](https://git-scm.com/) installed:
+
+```cmd
+git clone https://github.com/Cealwal/Local-Tavern.git
+cd Local-Tavern
+```
+
+- **Double-click** `start-windows.bat` (auto-starts the server and opens your browser), **OR** run via CMD:
+  ```cmd
+  npm start
+  ```
+- Open **`http://127.0.0.1:3030`** in your browser.
+
+*(Optional: build your own `.exe` on Windows with `npm run build:exe`.)*
+
+### Option 3 — Linux
+
+Make sure you have Node.js 20+ installed (`node -v`):
+
+```bash
+git clone https://github.com/Cealwal/Local-Tavern.git
+cd Local-Tavern
+chmod +x start-linux.sh
+./start-linux.sh
+```
+
+Or run directly with:
+```bash
+npm start
+```
+
+### Option 4 — macOS
+
+```bash
+git clone https://github.com/Cealwal/Local-Tavern.git
+cd Local-Tavern
+chmod +x start-mac.command
+./start-mac.command
+```
+
+### Environment Variables (Optional)
+
+| Variable | Default | Description |
+|---|---|---|
+| `LT_PORT` | `3030` | HTTP server port |
+| `LT_HOST` | `0.0.0.0` | Bind host (`0.0.0.0` enables LAN/mobile access) |
+| `LLM_URL` | `http://127.0.0.1:1234` | OpenAI-compatible LLM endpoint |
+| `LLM_API_KEY` | *(empty)* | Optional Bearer token for protected endpoints |
+| `SWARMUI_URL` | `http://127.0.0.1:7801` | SwarmUI WebAPI URL |
+| `SWARMUI_DIR` | *(auto-detected)* | Local SwarmUI folder for checkpoints, LoRAs & CSV tags |
+| `LT_DATA_DIR` | *(auto)* | Custom folder for characters, avatars & personas |
+
+---
+
+## Legal Notice & Third-Party Disclaimer
+
+- **License**: Local Tavern's source code and starter tag dictionary are released under the **MIT License** (see [LICENSE](LICENSE)).
+- **BotBooru & External Services**: Local Tavern is an **independent, unofficial client** that interacts with public APIs (such as `botbooru.com`, `chub.ai`, Wikipedia) strictly on behalf of the end user. Local Tavern is **not affiliated with, endorsed by, or sponsored by** BotBooru, Character Tavern, Character.AI, Chub.ai, SillyTavern, JanitorAI, LM Studio, or SwarmUI. All trademarks belong to their respective owners.
+- **No Copyrighted Content Bundled**: This repository contains **zero** copyrighted character cards, third-party model weights, private API keys, cookies, or proprietary Danbooru/Rule34 CSV dumps. Users supply their own local models, cards, and optional CSV tag files.
+- **User Responsibility**: Users are solely responsible for complying with the Terms of Service of any external site they access and with applicable local laws regarding AI-generated content.
+
+---
+
+<p align="center">
+  Made with ❤️ using <strong>Google Antigravity</strong> + <strong>Google Gemini</strong>
+</p>
