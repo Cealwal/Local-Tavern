@@ -154,7 +154,18 @@
     document.documentElement.lang = currentLang;
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
-      if (k) el.textContent = t(k, el.textContent);
+      if (!k) return;
+      if (el.children.length > 0) {
+        // Never wipe child elements (e.g. <select>/<input> inside <label>)
+        for (const node of el.childNodes) {
+          if (node.nodeType === 3 && node.textContent.trim()) {
+            node.textContent = t(k, node.textContent);
+            break;
+          }
+        }
+      } else {
+        el.textContent = t(k, el.textContent);
+      }
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       const k = el.getAttribute("data-i18n-placeholder");
