@@ -529,8 +529,7 @@ async function refreshChatsHub() {
         if (!confirm("Apagar esta conversa/ramificação?")) return;
         const cid = btn.dataset.delChar;
         const bid = btn.dataset.delBranch;
-        const char = state.characters.find((x) => x.id === cid);
-        if (!char) return;
+        const char = state.characters.find((x) => x.id === cid) || { id: cid };
         let branches = state.activeChar?.id === cid ? state.branches : await loadBranches(char);
         branches = branches.filter((b) => b.id !== bid);
         await fetch(`/api/chats/${cid}`, {
@@ -538,6 +537,14 @@ async function refreshChatsHub() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ branches }),
         });
+        try {
+          if (branches.length === 0) {
+            localStorage.removeItem(`ct_branches_${cid}`);
+            localStorage.removeItem(`ct_chat_${cid}`);
+          } else {
+            localStorage.setItem(`ct_branches_${cid}`, JSON.stringify(branches));
+          }
+        } catch {}
         if (state.activeChar?.id === cid) {
           state.branches = branches.length ? branches : [{ id: "main", name: "Chat Principal", messages: makeInitialMessages(char), memorySummary: "", coreFacts: [], chapters: [], lastSummarizedCount: 0 }];
           state.activeBranchId = state.branches[0].id;

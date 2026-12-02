@@ -2246,7 +2246,12 @@ const server = http.createServer(async (req, res) => {
       return res.end("Forbidden");
     }
     const data = await readFile(filePath);
-    res.writeHead(200, { "Content-Type": MIME[extname(filePath)] || "application/octet-stream" });
+    const ext = extname(filePath).toLowerCase();
+    const headers = { "Content-Type": MIME[ext] || "application/octet-stream" };
+    if (ext === ".html" || ext === ".js" || ext === ".css") {
+      headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+    }
+    res.writeHead(200, headers);
     return res.end(data);
   } catch (err) {
     if (err.code === "ENOENT") {
