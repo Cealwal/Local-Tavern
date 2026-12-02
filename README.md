@@ -24,6 +24,13 @@
 
 > **Built with:** Developed using **Google Antigravity** + **Google Gemini**.
 
+> [!NOTE]
+> **Author's Note & Project Status (No Support — Forks Welcome!)**
+>
+> I am **not a programmer**. I looked around the community for a more user-friendly local tool that could combine LLM roleplay and SwarmUI image generation smoothly, but every existing option either didn't work quite right for me or didn't run with the speed and responsiveness I needed on my machine — and that is the exact reason this project exists.
+>
+> Please note that **I will not be providing ongoing support or maintenance** for this project. It is shared publicly under the **MIT License** as-is: **anyone who wants to fork it, fix bugs, or build upon it is completely free and welcome to do so!**
+
 ---
 
 ## Key Capabilities

@@ -24,6 +24,13 @@ O **Local Tavern** é uma aplicação web local em Node.js (zero dependências e
 
 > **Desenvolvido com:** Criado utilizando **Google Antigravity** + **Google Gemini**.
 
+> [!NOTE]
+> **Nota do Autor & Status do Projeto (Sem Suporte — Forks são Bem-Vindos!)**
+>
+> Eu **não sou programador**. Procurei na comunidade alguma ferramenta local que fizesse tudo isso de uma maneira mais *user-friendly*, mas todas as opções existentes ou não funcionavam totalmente do jeito certo para mim, ou não entregavam a velocidade necessária na minha máquina — e é exatamente por isso que este projeto existe.
+>
+> Deixo claro que **não vou dar suporte nem manutenção contínua** ao projeto. Ele está disponível sob a **Licença MIT** no estado em que se encontra: **quem quiser fazer forks, corrigir bugs ou melhorar o projeto fica totalmente à vontade!**
+
 ---
 
 ## Principais Capacidades
