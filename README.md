@@ -25,11 +25,15 @@
 > **Built with:** Developed using **Google Antigravity** + **Google Gemini**.
 
 > [!NOTE]
-> **Author's Note & Project Status (No Support — Forks Welcome!)**
+> **Author's Story, Transparency & Project Status (No Further Development — Forks Welcome!)**
 >
-> I am **not a programmer**. I looked around the community for a more user-friendly local tool that could combine LLM roleplay and SwarmUI image generation smoothly, but every existing option either didn't work quite right for me or didn't run with the speed and responsiveness I needed on my machine — and that is the exact reason this project exists.
->
-> Please note that **I will not be providing ongoing support or maintenance** for this project. It is shared publicly under the **MIT License** as-is: **anyone who wants to fork it, fix bugs, or build upon it is completely free and welcome to do so!**
+> - **Who built this & why:** I am a **Brazilian user with zero programming background**. I previously used bot platforms like **Chub.ai**, **Character Tavern**, and **JanitorAI** (which start out generous with free tiers, and understandably introduce more limits and paywalls over time for non-paying accounts). I always wanted a more user-friendly way to integrate local tools—especially **SwarmUI** today (and **Automatic1111** back in the day)—to visualize the character and scenery live during roleplay, which closed-API web platforms simply do not allow. Existing local options didn't work quite right or fast enough on my machine, so I poured all my accumulated notes, ideas, and frustrations into creating **Local Tavern** as a **functional concept** that runs independently of monthly/annual subscriptions and paywalls.
+> - **AI Limitations & Model Dependence:** Please keep in mind that **the AI can make mistakes** when generating scene images and will not always be 100% faithful to the scene. Both roleplay quality and image fidelity depend **entirely on the local models** you choose to run on your own computer.
+> - **Hardware & Testing:** I **did not test this on lower-end machines**, because the heavy lifting is performed entirely by third-party local programs (LLM servers + SwarmUI) and therefore depends solely on your PC's hardware capacity.
+> - **Possible Unknown Issues:** Because this was built as a functional concept by a non-programmer, there may be unknown UI or code issues I haven't encountered.
+> - **Clean & Safe Code:** This repository contains **zero malicious files or code** designed to harm the end user—everything is plain, inspectable open-source JavaScript, HTML, and CSS.
+> - **User Responsibility:** I take **no responsibility for how the end user uses this tool**. Everything required to run Local Tavern—character cards/bots, LLMs, image generation models, tag lists, and any optional personal BotBooru account—is supplied entirely by the user.
+> - **No Ongoing Support (Forks Encouraged!):** I **will not be working on this project anymore**, nor providing support or implementing new feature requests/suggestions, as it has already fulfilled all the notes and goals I set out to build. However, under the **MIT License**, **anyone is 100% free to fork, modify, fix bugs, remove features, or integrate other LLM and image-generation backends!**
 
 ---
 

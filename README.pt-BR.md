@@ -25,11 +25,15 @@ O **Local Tavern** é uma aplicação web local em Node.js (zero dependências e
 > **Desenvolvido com:** Criado utilizando **Google Antigravity** + **Google Gemini**.
 
 > [!NOTE]
-> **Nota do Autor & Status do Projeto (Sem Suporte — Forks são Bem-Vindos!)**
+> **História do Autor, Transparência & Status do Projeto (Sem Suporte — Forks são Bem-Vindos!)**
 >
-> Eu **não sou programador**. Procurei na comunidade alguma ferramenta local que fizesse tudo isso de uma maneira mais *user-friendly*, mas todas as opções existentes ou não funcionavam totalmente do jeito certo para mim, ou não entregavam a velocidade necessária na minha máquina — e é exatamente por isso que este projeto existe.
->
-> Deixo claro que **não vou dar suporte nem manutenção contínua** ao projeto. Ele está disponível sob a **Licença MIT** no estado em que se encontra: **quem quiser fazer forks, corrigir bugs ou melhorar o projeto fica totalmente à vontade!**
+> - **Quem criou e por quê:** Sou **brasileiro e tenho 0 conhecimento de programação**. Já fui usuário de sites de bot como **Chub.ai**, **Character Tavern** e **JanitorAI** (que oferecem gratuidade até certo ponto e, naturalmente, vão adicionando mais limitações e paywalls conforme as contas não pagam assinatura). Eu sempre quis integrar outras ferramentas locais — principalmente o **SwarmUI** hoje em dia (e o **Automatic1111** antigamente) — para visualizar o personagem e o cenário durante a conversa, algo impossível em sites com APIs fechadas. Como as opções locais que encontrei não funcionavam totalmente do jeito certo nem com a velocidade necessária na minha máquina, reuni tudo o que anotei ao longo do tempo e criei o **Local Tavern** como um **conceito funcional** independente de assinaturas mensais/anuais ou paywalls.
+> - **Limitações da IA e Dependência dos Modelos:** Deixo claro que **a IA pode cometer erros** nas gerações de imagem, nem sempre sendo 100% fiel à cena. A fidelidade da conversa e a qualidade das imagens dependem **totalmente dos modelos** que você rodar localmente no seu computador.
+> - **Hardware e Testes:** **Não fiz testes em máquinas menos potentes**, pois não faria sentido — todo o trabalho pesado é feito inteiramente por programas de terceiros (servidor LLM + SwarmUI), dependendo somente da capacidade do computador do usuário.
+> - **Possíveis Bugs Desconhecidos:** Pode haver problemas de interface ou código que não são de meu conhecimento, já que o projeto foi feito com a intenção de ser um conceito funcional até certo ponto.
+> - **Código Limpo e Seguro:** O código-fonte **não contém nenhum arquivo ou linha maliciosa** para prejudicar o usuário final — tudo é código aberto legível em JavaScript, HTML e CSS.
+> - **Responsabilidade do Usuário:** **Não me responsabilizo pela finalidade** com que o usuário final utilizar esta ferramenta. Tudo o que é necessário para rodar o Local Tavern (bots/cards, LLMs, modelos de imagem, tags e sua própria conta opcional do BotBooru) é fornecido inteiramente pelo próprio usuário.
+> - **Sem Continuidade ou Suporte (Forks Livres!):** Caso surjam sugestões de modificação, implementação ou remoção de recursos, **eu não irei mais trabalhar neste projeto nem oferecer suporte**, pois ele já cumpriu todas as anotações que eu vinha guardando para tirá-lo do papel. Sob a **Licença MIT**, **qualquer pessoa fica totalmente à vontade para fazer forks, melhorar, corrigir bugs ou integrar outras ferramentas de LLM e geração de imagem!**
 
 ---
 
