@@ -1607,6 +1607,7 @@ async function refreshData() {
     `<option value="">(Nova Persona)</option>` +
     personas.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
   if (state.personaStudioId) $("psLoadSelect").value = state.personaStudioId;
+  renderSavedPersonasList();
 
   $("swarmModelSelect").innerHTML =
     `<option value="">(padrão do SwarmUI)</option>` +
@@ -1887,9 +1888,53 @@ $("psSaveBtn").addEventListener("click", async () => {
   loadPersonaIntoStudio(saved.id);
   alert(`Persona "${saved.name}" salva!`);
 });
+function renderSavedPersonasList() {
+  const box = $("psSavedList");
+  if (!box) return;
+  if (!state.personas.length) {
+    box.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);">Nenhuma persona salva ainda.</div>`;
+    return;
+  }
+  box.innerHTML = state.personas
+    .map(
+      (p) => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:var(--bg);border:1px solid ${state.personaStudioId === p.id ? "var(--accent)" : "var(--border)"};">
+      <div class="avatar" style="width:28px;height:28px;font-size:11px;cursor:pointer;" data-ps-edit="${p.id}">
+        ${p.avatar ? `<img src="/persona-avatars/${p.avatar}" />` : escapeHtml((p.name || "?")[0].toUpperCase())}
+      </div>
+      <div style="min-width:0;flex:1;cursor:pointer;" data-ps-edit="${p.id}">
+        <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
+        ${p.title ? `<div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.title)}</div>` : ""}
+      </div>
+      <button type="button" class="msg-act-btn" style="color:#fca5a5;padding:3px 6px;" title="Apagar persona" data-ps-del="${p.id}" data-ps-name="${escapeHtml(p.name)}">🗑</button>
+    </div>`
+    )
+    .join("");
+  box.querySelectorAll("[data-ps-edit]").forEach((el) =>
+    el.addEventListener("click", () => {
+      loadPersonaIntoStudio(el.dataset.psEdit);
+      renderSavedPersonasList();
+    })
+  );
+  box.querySelectorAll("[data-ps-del]").forEach((btn) =>
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.psDel;
+      const name = btn.dataset.psName;
+      if (!confirm(`Apagar a persona "${name}" permanentemente?`)) return;
+      await fetch(`/api/personas/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (state.personaStudioId === id) clearPersonaStudio();
+      await refreshData();
+    })
+  );
+}
+
 $("psDeleteBtn").addEventListener("click", async () => {
-  if (!state.personaStudioId || !confirm("Apagar esta persona?")) return;
-  await fetch(`/api/personas/${state.personaStudioId}`, { method: "DELETE" });
+  const id = state.personaStudioId || $("psLoadSelect")?.value;
+  if (!id) return alert("Selecione uma persona para apagar.");
+  const p = state.personas.find((x) => x.id === id);
+  if (!confirm(`Apagar a persona "${p?.name || "selecionada"}" permanentemente?`)) return;
+  await fetch(`/api/personas/${encodeURIComponent(id)}`, { method: "DELETE" });
   clearPersonaStudio();
   await refreshData();
 });

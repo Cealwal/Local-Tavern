@@ -427,7 +427,11 @@
               <span style="color:var(--text-muted);font-size:13px;text-align:center;padding:12px;">Avatar da Persona<br/>(opcional)</span>
             </div>
             <button class="btn btn-sm" id="psExportBtn">Exportar .JSON</button>
-            <button class="btn btn-sm btn-danger" id="psDeleteBtn">Apagar Persona</button>
+            <button class="btn btn-sm btn-danger" id="psDeleteBtn">🗑 Apagar Persona</button>
+            <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px;">
+              <strong style="font-size:11px;text-transform:uppercase;color:var(--accent-light);">Personas Salvas</strong>
+              <div id="psSavedList" style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;"></div>
+            </div>
           </div>
           <div class="studio-form">
             <div class="row-2">
@@ -925,7 +929,7 @@
     </div>
   </div>
 
-  <script src="/i18n.js?v=1.0.3"></script>
-  <script src="/app.js?v=1.0.3"></script>
+  <script src="/i18n.js?v=1.0.4"></script>
+  <script src="/app.js?v=1.0.4"></script>
 </body>
 </html>

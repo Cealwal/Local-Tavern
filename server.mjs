@@ -1338,7 +1338,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (path.startsWith("/api/personas/") && req.method === "DELETE") {
-      const id = path.split("/").pop();
+      const id = decodeURIComponent(path.split("/").pop() || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!id) return sendJson(res, 400, { error: "ID inválido." });
       await unlink(join(PERSONAS_DIR, `${id}.json`)).catch(() => {});
       await unlink(join(PERSONA_AVATARS_DIR, `${id}.png`)).catch(() => {});
       return sendJson(res, 200, { deleted: id });
