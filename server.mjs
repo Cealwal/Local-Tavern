@@ -1338,6 +1338,24 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, record);
     }
 
+    if (path === "/api/personas/bulk-delete" && req.method === "POST") {
+      const { ids, all } = await readBody(req);
+      let targetIds = Array.isArray(ids) ? ids : [];
+      if (all) {
+        const list = await listJsonDir(PERSONAS_DIR);
+        targetIds = list.map((p) => p.id);
+      }
+      const deleted = [];
+      for (const rawId of targetIds) {
+        const id = String(rawId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+        if (!id) continue;
+        await unlink(join(PERSONAS_DIR, `${id}.json`)).catch(() => {});
+        await unlink(join(PERSONA_AVATARS_DIR, `${id}.png`)).catch(() => {});
+        deleted.push(id);
+      }
+      return sendJson(res, 200, { deletedCount: deleted.length, deleted });
+    }
+
     if (path.startsWith("/api/personas/") && req.method === "DELETE") {
       const id = decodeURIComponent(path.split("/").pop() || "").replace(/[^a-zA-Z0-9_-]/g, "");
       if (!id) return sendJson(res, 400, { error: "ID inválido." });

@@ -51,8 +51,8 @@ O **Local Tavern** é uma aplicação web local em Node.js (zero dependências e
   - **Até 5 LoRAs Dinâmicos**: 2 espaços sempre abertos + botão `+ ADD LoRA` para adicionar até 5 LoRAs simultâneos com controle individual de peso.
   - **Modal Interativo na Imagem**: A imagem aparece limpa no chat — clique em qualquer imagem gerada para ver e editar livremente o prompt, negativo, modelo, LoRAs, resolução, steps e CFG, e regerar na hora.
   - **Dicionário de Tags Starter (MIT)** incluso + detecção automática de `danbooru.csv` / `rule34.csv` do SwarmUI + importador de CSV personalizado.
-- **Studio &amp; Galeria Unificados (Bots + Personas com Tags)**:
-  - Aba única **Studio** com alternância instantânea entre **Bot Studio (V2/V3)** e **Persona Studio**, e separação **Bots / Personas** na **Galeria** com filtro de tags para ambos.
+- **Studio &amp; Galeria Unificados (Bots + Personas com Tags &amp; Ações em Massa)**:
+  - Aba única **Studio** com alternância instantânea entre **Bot Studio (V2/V3)** e **Persona Studio**, e separação **Bots / Personas** na **Galeria** com filtro de tags e **Seleção em Massa** para ambos (exclusão em massa, **exportação em massa `.PNG` ou `.JSON`** e **Bot Updater em massa** — imagem apenas ou bot inteiro com fallback seguro).
   - Importa e exporta Character Cards `.PNG` (chunks V2 `chara` e V3 `ccv3`) e `.JSON` com Lorebooks, Saudações Alternativas, Depth Prompt e Regex Scripts da comunidade.
   - Gera personagens e personas **Originais** ou **Já Existentes** (com tags, pesquisa automática na Wikipedia/Fandom + imagens de referência + avatar no SwarmUI).
   - **Bot Updater Seguro**: Atualiza imagem ou ficha inteira buscando no BotBooru / Chub.ai / Web — se a atualização completa falhar, atualiza *apenas a imagem* mantendo seu bot original 100% intacto.

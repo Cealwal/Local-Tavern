@@ -51,8 +51,8 @@
   - **Up to 5 Dynamic LoRAs**: 2 slots always open + `+ ADD LoRA` button up to 5 concurrent LoRAs with individual weights.
   - **Click-to-Inspect & Edit Modal**: Clean images in chat — click any generated image to view/edit its prompt, negative prompt, model, LoRAs, resolution, steps, and CFG, and regenerate directly in place.
   - **Built-in MIT Starter Tag Dictionary** + auto-detection of local SwarmUI `danbooru.csv` / `rule34.csv` + one-click custom CSV tag importer.
-- **Unified Studio & Gallery (Bots + Personas with Tags)**:
-  - Single **Studio** tab with instant toggle between **Bot Studio (V2/V3)** and **Persona Studio**, and matching **Bots / Personas** switcher in the **Gallery** with tag filtering for both.
+- **Unified Studio & Gallery (Bots + Personas with Tags & Bulk Actions)**:
+  - Single **Studio** tab with instant toggle between **Bot Studio (V2/V3)** and **Persona Studio**, and matching **Bots / Personas** switcher in the **Gallery** with tag filtering and **Bulk Select** for both (bulk delete, **bulk export `.PNG` or `.JSON`**, and **bulk Bot Updater** — image-only or full card with safe fallback).
   - Import/export standard SillyTavern `.PNG` (V2 `chara` & V3 `ccv3` chunks) and `.JSON` cards with Lorebooks, Alternate Greetings, Depth Prompts, and Community Regex Scripts.
   - Generate **Original** or **Existing** (Wiki/Fandom + Reference Images) characters & personas (with tags) and automatic SwarmUI avatars.
   - **Safe Bot Updater**: Update missing avatars or full cards from BotBooru / Chub.ai / Web — if full card fetch fails, it safely updates *only the image* while keeping your original bot 100% untouched.

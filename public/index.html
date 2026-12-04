@@ -79,18 +79,26 @@
           </div>
         </div>
 
-        <!-- Bulk Delete Action Bar -->
+        <!-- Bulk Action Bar (Bots & Personas) -->
         <div class="bulk-bar" id="bulkBar">
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <strong id="bulkCountLabel" style="font-size:13px;">0 selecionado(s)</strong>
             <button class="btn btn-sm" id="bulkSelectAllBtn">Selecionar Visíveis</button>
             <button class="btn btn-sm" id="bulkClearSelBtn">Limpar Seleção</button>
-            <label class="check" style="font-size:12px;"><input type="checkbox" id="bulkDelChatsCb" checked /> Apagar histórico de chats junto</label>
+            <label class="check" id="bulkDelChatsWrap" style="font-size:12px;"><input type="checkbox" id="bulkDelChatsCb" checked /> Apagar chats junto</label>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span id="bulkBotActionsWrap" style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="bulkExportPngBtn" title="Baixar cards .PNG (V2/V3) de todos os bots selecionados">📦 Exportar PNGs</button>
+              <button class="btn btn-sm" id="bulkExportJsonBtn" title="Baixar arquivos .JSON de todos os bots selecionados">📦 Exportar JSONs</button>
+              <button class="btn btn-sm" id="bulkUpdateImgBtn" title="Atualizar apenas as imagens de todos os bots selecionados">🖼 Atualizar Imagens</button>
+              <button class="btn btn-sm" id="bulkUpdateFullBtn" title="Atualizar todos os bots selecionados (com fallback seguro para imagem)">🔄 Atualizar Bots</button>
+            </span>
+            <button class="btn btn-sm" id="bulkExportPersonasBtn" style="display:none;" title="Exportar todas as personas selecionadas em .JSON">📦 Exportar JSONs</button>
             <button class="btn btn-sm btn-danger" id="bulkDeleteSelBtn">Excluir Selecionados</button>
             <button class="btn btn-sm btn-danger" id="bulkDeleteAllBtn">Excluir Tudo</button>
           </div>
+          <div id="bulkActionStatus" style="width:100%;font-size:12px;color:var(--accent-light);display:none;"></div>
         </div>
 
         <!-- Dynamic Tag Filter Bar -->
@@ -1008,7 +1016,7 @@
     </div>
   </div>
 
-  <script src="/i18n.js?v=1.0.7"></script>
-  <script src="/app.js?v=1.0.7"></script>
+  <script src="/i18n.js?v=1.0.8"></script>
+  <script src="/app.js?v=1.0.8"></script>
 </body>
 </html>

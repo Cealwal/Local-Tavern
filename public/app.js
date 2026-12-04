@@ -20,6 +20,7 @@ const state = {
   selectedTagFilters: new Set(),
   bulkMode: false,
   selectedCharIds: new Set(),
+  selectedPersonaIds: new Set(),
   bsAiMode: "original",
   bsAiResearch: null,
   psAiMode: "original",
@@ -318,18 +319,24 @@ function renderTagFilters() {
 }
 
 function updateBulkBarUI() {
-  if ($("bulkCountLabel")) $("bulkCountLabel").textContent = `${state.selectedCharIds.size} selecionado(s)`;
+  const isPersonas = state.galleryMode === "personas";
+  const count = isPersonas ? state.selectedPersonaIds.size : state.selectedCharIds.size;
+  if ($("bulkCountLabel")) $("bulkCountLabel").textContent = `${count} selecionado(s)`;
+  if ($("bulkDelChatsWrap")) $("bulkDelChatsWrap").style.display = isPersonas ? "none" : "inline-flex";
+  if ($("bulkBotActionsWrap")) $("bulkBotActionsWrap").style.display = isPersonas ? "none" : "inline-flex";
+  if ($("bulkExportPersonasBtn")) $("bulkExportPersonasBtn").style.display = isPersonas ? "inline-flex" : "none";
 }
 
 function renderGallery() {
   if ($("galTabBotsBtn")) $("galTabBotsBtn").textContent = `🤖 Bots (${state.characters.length})`;
   if ($("galTabPersonasBtn")) $("galTabPersonasBtn").textContent = `👤 Personas (${state.personas.length})`;
   const isPersonas = state.galleryMode === "personas";
-  if ($("toggleBulkBtn")) $("toggleBulkBtn").style.display = isPersonas ? "none" : "inline-flex";
-  if ($("bulkBar") && isPersonas) $("bulkBar").classList.remove("open");
+  if ($("toggleBulkBtn")) $("toggleBulkBtn").style.display = "inline-flex";
+  if ($("bulkBar")) $("bulkBar").classList.toggle("open", state.bulkMode);
 
   renderTagFilters();
   const grid = $("cardsGrid");
+  updateBulkBarUI();
 
   if (isPersonas) {
     const filteredP = getFilteredPersonas();
@@ -341,14 +348,16 @@ function renderGallery() {
     grid.innerHTML = filteredP
       .map((p) => {
         const isActive = activePersonaId === p.id;
+        const isSel = state.selectedPersonaIds.has(p.id);
         return `
-        <div class="char-card ${isActive ? "selected" : ""}">
+        <div class="char-card ${isSel || (!state.bulkMode && isActive) ? "selected" : ""}">
+          ${state.bulkMode ? `<input type="checkbox" class="card-select-cb" data-sel-pid="${p.id}" ${isSel ? "checked" : ""} />` : ""}
           <button type="button" class="card-del-icon" title="Excluir persona" data-del-persona="${p.id}" data-del-pname="${escapeHtml(p.name)}">🗑</button>
-          <div class="char-thumb" data-edit-persona="${p.id}">
+          <div class="char-thumb" data-persona-card-click="${p.id}">
             ${p.avatar ? `<img src="/persona-avatars/${p.avatar}" alt="${escapeHtml(p.name)}" />` : `<div class="char-initial">${escapeHtml((p.name || "?")[0].toUpperCase())}</div>`}
           </div>
           <div class="char-body">
-            <div class="char-name" data-edit-persona="${p.id}">${escapeHtml(p.name)} ${isActive ? '<span style="font-size:10px;color:var(--ok);">● Ativa</span>' : ""}</div>
+            <div class="char-name" data-persona-card-click="${p.id}">${escapeHtml(p.name)} ${isActive ? '<span style="font-size:10px;color:var(--ok);">● Ativa</span>' : ""}</div>
             ${p.title ? `<div style="font-size:11px;color:var(--accent-light);font-weight:600;">${escapeHtml(p.title)}</div>` : ""}
             <div class="char-desc">${escapeHtml(p.description || "Sem descrição.")}</div>
             <div class="char-tags">
@@ -363,6 +372,28 @@ function renderGallery() {
         </div>`;
       })
       .join("");
+
+    grid.querySelectorAll("[data-persona-card-click]").forEach((el) =>
+      el.addEventListener("click", () => {
+        const pid = el.dataset.personaCardClick;
+        if (state.bulkMode) {
+          if (state.selectedPersonaIds.has(pid)) state.selectedPersonaIds.delete(pid);
+          else state.selectedPersonaIds.add(pid);
+          renderGallery();
+        } else {
+          loadPersonaIntoStudio(pid);
+          switchView("persona-studio");
+        }
+      })
+    );
+    grid.querySelectorAll("[data-sel-pid]").forEach((cb) =>
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selectedPersonaIds.add(cb.dataset.selPid);
+        else state.selectedPersonaIds.delete(cb.dataset.selPid);
+        updateBulkBarUI();
+        cb.closest(".char-card")?.classList.toggle("selected", cb.checked);
+      })
+    );
 
     grid.querySelectorAll("[data-use-persona]").forEach((btn) =>
       btn.addEventListener("click", () => {
@@ -3025,22 +3056,133 @@ $("closeRightDrawerBtn")?.addEventListener("click", () => {
 $("drawerBackdrop")?.addEventListener("click", closeMobileDrawers);
 $("refreshChatsHubBtn")?.addEventListener("click", refreshChatsHub);
 
-// Bulk Selection & Delete in Gallery
+// Bulk Selection, Export, Update & Delete in Gallery (Bots & Personas)
 $("toggleBulkBtn")?.addEventListener("click", () => {
   state.bulkMode = !state.bulkMode;
   $("bulkBar")?.classList.toggle("open", state.bulkMode);
-  if (!state.bulkMode) state.selectedCharIds.clear();
+  if (!state.bulkMode) {
+    state.selectedCharIds.clear();
+    state.selectedPersonaIds.clear();
+  }
   renderGallery();
 });
+
 $("bulkSelectAllBtn")?.addEventListener("click", () => {
-  for (const c of getFilteredCharacters()) state.selectedCharIds.add(c.id);
+  if (state.galleryMode === "personas") {
+    for (const p of getFilteredPersonas()) state.selectedPersonaIds.add(p.id);
+  } else {
+    for (const c of getFilteredCharacters()) state.selectedCharIds.add(c.id);
+  }
   renderGallery();
 });
+
 $("bulkClearSelBtn")?.addEventListener("click", () => {
-  state.selectedCharIds.clear();
+  if (state.galleryMode === "personas") state.selectedPersonaIds.clear();
+  else state.selectedCharIds.clear();
   renderGallery();
 });
+
+async function runBulkExportBots(format) {
+  const ids = [...state.selectedCharIds];
+  if (!ids.length) return alert("Selecione pelo menos 1 bot para exportar.");
+  const statusEl = $("bulkActionStatus");
+  if (statusEl) {
+    statusEl.style.display = "block";
+    statusEl.textContent = `Exportando ${ids.length} bot(s) em .${format.toUpperCase()}...`;
+  }
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    const c = state.characters.find((x) => x.id === id);
+    const a = document.createElement("a");
+    a.href = `/api/characters/${encodeURIComponent(id)}/export/${format}`;
+    a.download = `${(c?.name || id).replace(/[^a-zA-Z0-9_-]+/g, "_")}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    await new Promise((r) => setTimeout(r, 260));
+  }
+  if (statusEl) {
+    statusEl.textContent = `Exportação concluída (${ids.length} arquivo(s) .${format.toUpperCase()}).`;
+    setTimeout(() => (statusEl.style.display = "none"), 4000);
+  }
+}
+
+$("bulkExportPngBtn")?.addEventListener("click", () => runBulkExportBots("png"));
+$("bulkExportJsonBtn")?.addEventListener("click", () => runBulkExportBots("json"));
+
+$("bulkExportPersonasBtn")?.addEventListener("click", async () => {
+  const ids = [...state.selectedPersonaIds];
+  if (!ids.length) return alert("Selecione pelo menos 1 persona para exportar.");
+  for (const id of ids) {
+    const p = state.personas.find((x) => x.id === id);
+    if (!p) continue;
+    const blob = new Blob([JSON.stringify(p, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(p.name || id).replace(/[^a-zA-Z0-9_-]+/g, "_")}.json`;
+    a.click();
+    await new Promise((r) => setTimeout(r, 220));
+  }
+});
+
+async function runBulkUpdateBots(mode) {
+  const ids = [...state.selectedCharIds];
+  if (!ids.length) return alert("Selecione pelo menos 1 bot para atualizar.");
+  const label = mode === "full" ? "bot inteiro (com fallback seguro p/ imagem)" : "imagem apenas";
+  if (!confirm(`Atualizar ${ids.length} bot(s) selecionado(s) no modo "${label}"?`)) return;
+
+  const btnImg = $("bulkUpdateImgBtn");
+  const btnFull = $("bulkUpdateFullBtn");
+  const statusEl = $("bulkActionStatus");
+  if (btnImg) btnImg.disabled = true;
+  if (btnFull) btnFull.disabled = true;
+  if (statusEl) statusEl.style.display = "block";
+
+  let okCount = 0;
+  let failCount = 0;
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    const c = state.characters.find((x) => x.id === id);
+    if (statusEl) statusEl.textContent = `Atualizando ${i + 1}/${ids.length}: ${c?.name || id}...`;
+    try {
+      const r = await fetch(`/api/characters/${encodeURIComponent(id)}/update-from-sources`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      if (r.ok) okCount++;
+      else failCount++;
+    } catch {
+      failCount++;
+    }
+  }
+  await refreshData();
+  if (btnImg) btnImg.disabled = false;
+  if (btnFull) btnFull.disabled = false;
+  if (statusEl) {
+    statusEl.textContent = `Atualização em massa concluída: ${okCount} atualizado(s), ${failCount} sem correspondência.`;
+    setTimeout(() => (statusEl.style.display = "none"), 6000);
+  }
+}
+
+$("bulkUpdateImgBtn")?.addEventListener("click", () => runBulkUpdateBots("image_only"));
+$("bulkUpdateFullBtn")?.addEventListener("click", () => runBulkUpdateBots("full"));
+
 $("bulkDeleteSelBtn")?.addEventListener("click", async () => {
+  if (state.galleryMode === "personas") {
+    const ids = [...state.selectedPersonaIds];
+    if (!ids.length) return alert("Selecione pelo menos 1 persona.");
+    if (!confirm(`Excluir ${ids.length} persona(s) selecionada(s) permanentemente?`)) return;
+    await fetch("/api/personas/bulk-delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    });
+    state.selectedPersonaIds.clear();
+    if (ids.includes(state.personaStudioId)) clearPersonaStudio();
+    await refreshData();
+    return;
+  }
   const ids = [...state.selectedCharIds];
   if (!ids.length) return alert("Selecione pelo menos 1 personagem.");
   if (!confirm(`Excluir ${ids.length} personagem(ns) selecionado(s) permanentemente?`)) return;
@@ -3054,7 +3196,22 @@ $("bulkDeleteSelBtn")?.addEventListener("click", async () => {
   await refreshData();
   refreshChatsHub();
 });
+
 $("bulkDeleteAllBtn")?.addEventListener("click", async () => {
+  if (state.galleryMode === "personas") {
+    if (!state.personas.length) return;
+    if (!confirm(`ATENÇÃO: Deseja excluir TODAS as ${state.personas.length} personas da sua biblioteca?`)) return;
+    if (!confirm("Confirmação final: esta ação não pode ser desfeita. Excluir TODAS as personas agora?")) return;
+    await fetch("/api/personas/bulk-delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ all: true }),
+    });
+    state.selectedPersonaIds.clear();
+    clearPersonaStudio();
+    await refreshData();
+    return;
+  }
   if (!state.characters.length) return;
   if (!confirm(`ATENÇÃO: Deseja excluir TODOS os ${state.characters.length} personagens da sua biblioteca?`)) return;
   if (!confirm("Confirmação final: esta ação não pode ser desfeita. Excluir TUDO agora?")) return;
