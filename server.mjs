@@ -966,6 +966,8 @@ const server = http.createServer(async (req, res) => {
         llmBackend: s.llmBackend || "lmstudio",
         memoryInterval: s.memoryInterval ?? 25,
         autoIllustrate: Boolean(s.autoIllustrate),
+        autoTranslate: Boolean(s.autoTranslate),
+        chatUserLang: s.chatUserLang || "pt-BR",
         lmsUrl: LMS_URL,
         swarmUrl: SWARM_URL,
         swarmDir: SWARM_DIR,
@@ -988,6 +990,8 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.botbooruCookie === "string") patch.botbooruCookie = body.botbooruCookie.trim();
       if (typeof body.memoryInterval === "number") patch.memoryInterval = Math.max(5, Math.min(100, body.memoryInterval));
       if (typeof body.autoIllustrate === "boolean") patch.autoIllustrate = body.autoIllustrate;
+      if (typeof body.autoTranslate === "boolean") patch.autoTranslate = body.autoTranslate;
+      if (typeof body.chatUserLang === "string" && body.chatUserLang.trim()) patch.chatUserLang = body.chatUserLang.trim();
       if (typeof body.llmBackend === "string" && body.llmBackend.trim()) patch.llmBackend = body.llmBackend.trim();
       if (typeof body.lmsUrl === "string" && body.lmsUrl.trim()) {
         LMS_URL = body.lmsUrl.trim().replace(/\/+$/, "");
@@ -1026,6 +1030,8 @@ const server = http.createServer(async (req, res) => {
         llmBackend: saved.llmBackend || "lmstudio",
         memoryInterval: saved.memoryInterval,
         autoIllustrate: saved.autoIllustrate,
+        autoTranslate: Boolean(saved.autoTranslate),
+        chatUserLang: saved.chatUserLang || "pt-BR",
         lmsUrl: LMS_URL,
         swarmUrl: SWARM_URL,
         swarmDir: SWARM_DIR,
@@ -2360,6 +2366,48 @@ const server = http.createServer(async (req, res) => {
         } catch {}
       }
       return sendJson(res, 200, { images: saved });
+    }
+
+    // === LOCAL UNFILTERED BIDIRECTIONAL RP TRANSLATOR ===
+    if (path === "/api/translate" && req.method === "POST") {
+      const { text, targetLang = "Portuguese (Brazil)", sourceHint = "", model } = await readBody(req);
+      const rawText = String(text || "").trim();
+      if (!rawText) return sendJson(res, 200, { translated: "" });
+
+      // Preserve markdown images untouched
+      const imgs = [];
+      const shielded = rawText.replace(/!\[[^\]]*\]\([^)]+\)/g, (m) => {
+        const idx = imgs.length;
+        imgs.push(m);
+        return `[[IMG_${idx}]]`;
+      });
+
+      const translatedRaw = await callLmsCompletion(
+        model,
+        [
+          {
+            role: "system",
+            content:
+              `You are an uncensored, faithful literary roleplay translator.\n` +
+              `Translate the text into ${targetLang}${sourceHint ? ` (from ${sourceHint})` : ""}.\n` +
+              `STRICT RULES:\n` +
+              `1. Preserve ALL roleplay formatting exactly: *actions/narration* in asterisks and "spoken dialogue" in quotes, paragraph breaks, and any [[IMG_N]] tokens untouched.\n` +
+              `2. Preserve exact tone, emotion, slang, character voice, and explicit/NSFW content without censoring or softening.\n` +
+              `3. Output ONLY the translated text. No explanations, no notes, no quotes wrapping the whole output, no <think> tags.`,
+          },
+          { role: "user", content: shielded },
+        ],
+        Math.min(4096, Math.max(512, Math.ceil(shielded.length * 0.9))),
+        0.2
+      );
+
+      let out = translatedRaw
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .trim();
+      imgs.forEach((im, idx) => {
+        out = out.replace(new RegExp(`\\[\\[IMG_${idx}\\]\\]`, "g"), im);
+      });
+      return sendJson(res, 200, { translated: out || rawText });
     }
 
     // === CHAT STREAM ===

@@ -59,6 +59,7 @@
 - **BotBooru Explorer**:
   - Browse via the public BotBooru REST API (optional user login unlocks additional **NSFW/NSFL** tags in the popular tag picker), **live tag autocomplete** as you type, **color-coded tags by BotBooru category** clearly separated from free-text search, clickable tags on cards & modals, `12 / 24 / 48` or **Unlimited (Infinite Scroll)** pagination, and **1-click "Use as Persona"** (extracts only the character's essential description/personality, tags & photo into a clean Persona).
 - **Chat Controls, Modular Drag-and-Drop Panel, Avatars & Android Support**:
+  - **Bidirectional Local Auto-Translate**: optional toggle (in Chat Panel & Settings) that silently translates your messages (*actions* & *"dialogue"*) into the bot's native language in the background for higher RP quality, and translates bot replies back into your preferred language (with 1-click **View Original / View Translation** toggle).
   - **Bulk Chat Cleanup ("My Chats")**: select multiple bots' conversations to either **Delete All** or **Delete Branches Only (Reset Chat 1)** leaving only a fresh initial greeting.
   - **Modular Chat Panel**: every settings category in the chat drawer can be **collapsed/expanded** and **freely reordered via drag-and-drop** (saved automatically).
   - **Fine-Grained Message Controls**: delete a single reply or delete a message + everything after it directly in chat; branch/fork any message into a new timeline.

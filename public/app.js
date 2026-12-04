@@ -814,6 +814,7 @@ function renderMessages() {
             ${!isUser ? `<button class="msg-act-btn" data-act="regen" data-i="${i}">Regenerar</button>` : ""}
             ${!isUser && i === b.messages.length - 1 ? `<button class="msg-act-btn" data-act="continue" data-i="${i}">Continuar</button>` : ""}
             ${!isUser ? `<button class="msg-act-btn" data-act="illustrate" data-i="${i}">Ilustrar</button>` : ""}
+            ${!isUser ? `<button class="msg-act-btn" data-act="${m.originalText ? "toggle_orig" : "translate_one"}" data-i="${i}" title="Traduzir ou alternar com texto original">${m.originalText ? (m.showingOriginal ? "🌐 Ver Tradução" : "🌐 Ver Original") : "🌐 Traduzir"}</button>` : ""}
             <button class="msg-act-btn" data-act="fork" data-i="${i}">Ramificar</button>
             <button class="msg-act-btn" data-act="rewind" data-i="${i}" title="Manter esta mensagem e apagar tudo depois dela">Voltar aqui</button>
             <button class="msg-act-btn" data-act="del_one" data-i="${i}" style="color:#fca5a5;" title="Apagar somente esta mensagem">🗑 Deletar</button>
@@ -913,6 +914,31 @@ async function handleMsgAction(act, i) {
     refreshChatsHub();
   } else if (act === "illustrate") {
     await illustrateSceneFaithfully(b.messages.slice(Math.max(0, i - 3), i + 1));
+  } else if (act === "toggle_orig" && m.originalText) {
+    const cur = m.swipes[m.idx];
+    m.swipes[m.idx] = m.originalText;
+    m.originalText = cur;
+    m.showingOriginal = !m.showingOriginal;
+    saveBranches();
+    renderMessages();
+  } else if (act === "translate_one") {
+    const userLang = $("chatUserLang")?.value || "pt-BR";
+    const orig = m.swipes[m.idx] || "";
+    if (!orig.trim()) return;
+    m.swipes[m.idx] = "*Traduzindo mensagem...*";
+    renderMessages();
+    try {
+      const translated = await translateViaLocalLlm(orig, userLang, "");
+      m.originalText = orig;
+      m.llmContent = orig;
+      m.showingOriginal = false;
+      m.swipes[m.idx] = translated || orig;
+    } catch (err) {
+      m.swipes[m.idx] = orig;
+      alert("Erro ao traduzir: " + err.message);
+    }
+    saveBranches();
+    renderMessages();
   } else if (act === "regen") {
     await streamAssistantReply({ regenIndex: i });
   } else if (act === "continue") {
@@ -1271,6 +1297,40 @@ async function illustrateSceneFaithfully(recentSlice = null) {
   renderMessages();
 }
 
+// === BIDIRECTIONAL LOCAL RP AUTO-TRANSLATOR ===
+function detectBotLanguage(char) {
+  const sample = `${char?.first_mes || ""} ${char?.description || ""} ${char?.scenario || ""}`.slice(0, 2000);
+  if (!sample.trim()) return "en-US";
+  const ptHits = (sample.match(/\b(você|voce|está|esta|não|nao|com|para|uma|olhos|cabelo|sorri|disse|então|entao|aqui|agora|como|seu|sua|ele|ela|meu|minha|por|mas)\b/gi) || []).length;
+  const enHits = (sample.match(/\b(the|and|with|you|your|her|his|she|he|that|this|from|smiles|looks|into|eyes|hair|says|around|through|was|were|are|have)\b/gi) || []).length;
+  const esHits = (sample.match(/\b(está|pero|como|para|una|ojos|cabello|sonríe|dijo|entonces|aquí|ahora|tú|ella|con|por|los|las)\b/gi) || []).length;
+  if (ptHits >= enHits && ptHits >= esHits && ptHits >= 3) return "pt-BR";
+  if (esHits > enHits && esHits > ptHits && esHits >= 3) return "es";
+  return "en-US";
+}
+
+function langCodeToName(code) {
+  if (code === "pt-BR") return "Portuguese (Brazil)";
+  if (code === "es") return "Spanish";
+  return "English";
+}
+
+async function translateViaLocalLlm(text, targetLangCode, sourceLangCode = "") {
+  const res = await fetch("/api/translate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text,
+      targetLang: langCodeToName(targetLangCode),
+      sourceHint: sourceLangCode ? langCodeToName(sourceLangCode) : "",
+      model: $("modelSelect")?.value || undefined,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Falha na tradução local");
+  return data.translated || text;
+}
+
 // === CHAT STREAMING ===
 async function streamAssistantReply({ regenIndex = null, continueIndex = null } = {}) {
   const b = activeBranch();
@@ -1320,7 +1380,7 @@ async function streamAssistantReply({ regenIndex = null, continueIndex = null } 
     { role: "system", content: buildSystemPrompt(retrievedChapters) },
     ...trimmedHistory.map((m) => ({
       role: m.role,
-      content: (m.swipes[m.idx] || "").replace(/!\[[^\]]*\]\([^)]+\)/g, "[imagem exibida]"),
+      content: (m.llmContent || (m.showingOriginal ? m.swipes[m.idx] : m.originalText) || m.swipes[m.idx] || "").replace(/!\[[^\]]*\]\([^)]+\)/g, "[imagem exibida]"),
     })),
   ];
 
@@ -1379,6 +1439,26 @@ async function streamAssistantReply({ regenIndex = null, continueIndex = null } 
     saveBranches();
     updateMemoryUI();
     renderBranchSelector();
+  }
+
+  // Auto-translate bot reply from bot's native language into user's preferred chat language
+  if ($("optAutoTranslate")?.checked && targetMsg.swipes[targetMsg.idx]?.trim()) {
+    const botLang = detectBotLanguage(state.activeChar);
+    const userLang = $("chatUserLang")?.value || "pt-BR";
+    if (botLang !== userLang) {
+      const nativeReply = targetMsg.swipes[targetMsg.idx];
+      try {
+        const translatedReply = await translateViaLocalLlm(nativeReply, userLang, botLang);
+        if (translatedReply && translatedReply.trim()) {
+          targetMsg.originalText = nativeReply;
+          targetMsg.llmContent = nativeReply;
+          targetMsg.showingOriginal = false;
+          targetMsg.swipes[targetMsg.idx] = translatedReply;
+          saveBranches();
+          renderMessages();
+        }
+      } catch {}
+    }
   }
 
   // Auto-summarize every 25 messages
@@ -1485,9 +1565,26 @@ async function sendMessage() {
     return;
   }
 
-  b.messages.push({ role: "user", swipes: [text], idx: 0 });
+  const userMsg = { role: "user", swipes: [text], idx: 0 };
+  b.messages.push(userMsg);
   saveBranches();
   renderMessages();
+
+  // Background input translation: translate user's actions/dialogue into bot's native language for much higher RP quality
+  if ($("optAutoTranslate")?.checked && state.activeChar) {
+    const botLang = detectBotLanguage(state.activeChar);
+    const userLang = $("chatUserLang")?.value || "pt-BR";
+    if (botLang !== userLang) {
+      try {
+        const translatedForBot = await translateViaLocalLlm(text, botLang, userLang);
+        if (translatedForBot && translatedForBot.trim()) {
+          userMsg.llmContent = translatedForBot;
+          saveBranches();
+        }
+      } catch {}
+    }
+  }
+
   await streamAssistantReply();
 }
 
@@ -1783,6 +1880,8 @@ async function refreshData() {
     : "Conta: Visitante";
   $("memoryIntervalInput").value = String(settings.memoryInterval ?? 25);
   $("optAutoIllustrate").checked = Boolean(settings.autoIllustrate);
+  if ($("optAutoTranslate")) $("optAutoTranslate").checked = Boolean(settings.autoTranslate);
+  if ($("chatUserLang")) $("chatUserLang").value = settings.chatUserLang || "pt-BR";
 
   const curModel = $("modelSelect").value;
   $("modelSelect").innerHTML = state.models.length
@@ -1854,6 +1953,8 @@ async function refreshData() {
   }
   if ($("cfgMemInterval")) $("cfgMemInterval").value = String(settings.memoryInterval ?? 25);
   if ($("cfgAutoIllustrate")) $("cfgAutoIllustrate").checked = Boolean(settings.autoIllustrate);
+  if ($("cfgAutoTranslate")) $("cfgAutoTranslate").checked = Boolean(settings.autoTranslate);
+  if ($("cfgChatUserLang")) $("cfgChatUserLang").value = settings.chatUserLang || "pt-BR";
   if ($("cfgDefLlmModel")) {
     $("cfgDefLlmModel").innerHTML = $("modelSelect").innerHTML;
     $("cfgDefLlmModel").value = def.llmModel || $("modelSelect").value || "";
@@ -1966,6 +2067,24 @@ $("optAutoIllustrate").addEventListener("change", () => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ autoIllustrate: $("optAutoIllustrate").checked }),
+  });
+});
+$("optAutoTranslate")?.addEventListener("change", () => {
+  const val = $("optAutoTranslate").checked;
+  if ($("cfgAutoTranslate")) $("cfgAutoTranslate").checked = val;
+  fetch("/api/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ autoTranslate: val }),
+  });
+});
+$("chatUserLang")?.addEventListener("change", () => {
+  const val = $("chatUserLang").value;
+  if ($("cfgChatUserLang")) $("cfgChatUserLang").value = val;
+  fetch("/api/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chatUserLang: val }),
   });
 });
 $("memorySummaryBox").addEventListener("input", () => {
@@ -4249,6 +4368,8 @@ $("cfgSaveSystemBtn")?.addEventListener("click", async () => {
     swarmDir: $("cfgSwarmDir")?.value.trim() ?? "",
     memoryInterval: Number($("cfgMemInterval").value || 25),
     autoIllustrate: $("cfgAutoIllustrate").checked,
+    autoTranslate: $("cfgAutoTranslate") ? $("cfgAutoTranslate").checked : false,
+    chatUserLang: $("cfgChatUserLang")?.value || "pt-BR",
     defaults: {
       llmModel: $("cfgDefLlmModel").value || "",
       temperature: Number($("cfgDefTemp").value || 0.85),
