@@ -60,7 +60,7 @@
 - **Chat Controls, Clickable Avatars & Android Support**:
   - Delete a single reply or delete a message + everything after it directly in chat; one-click Persona deletion in Persona Studio.
   - **Clickable Full-Size Avatar Lightbox**: click any Bot or Persona profile picture in chat to view/download the full image.
-  - **Custom Chat Avatar Aspect Ratios**: configure Bot and Persona avatar framing in chat (`Default circle`, `1:1`, `3:4`, `2:3`, `6:9`, `9:16`, `16:9`, or `Original`) and toggle Persona avatar visibility.
+  - **Custom Chat Avatar Aspect Ratios & Size Sliders**: configure Bot and Persona avatar framing in chat (`Default circle`, `1:1`, `3:4`, `2:3`, `6:9`, `9:16`, `16:9`, or `Original`), resize avatars smoothly (`28px–140px`) with a **linked or independent Bot/Persona size slider**, and toggle Persona avatar visibility.
   - **Android & Mobile Friendly**: responsive touch-friendly card buttons, stacked mobile modals, and bottom navigation bar over LAN/QR Code.
 - **6 Migration Layout Presets & Full Personalization**:
   - Default sleek **Local Tavern** left-sidebar layout with neutral monochrome palette (Black / Dark Gray / Light Gray).

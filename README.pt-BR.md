@@ -60,7 +60,7 @@ O **Local Tavern** é uma aplicação web local em Node.js (zero dependências e
 - **Controles de Chat, Avatares Customizáveis & Suporte Android**:
   - Apague um reply específico ou apague uma mensagem + tudo após ela direto no chat; lista visual para apagar Personas em 1 clique.
   - **Lightbox de Foto Completa**: clique na foto de perfil do Bot ou da Persona no chat para abrir/baixar a imagem completa.
-  - **Aspect Ratio dos Avatares no Chat**: escolha livremente como a foto do Bot e da Persona aparece no chat (`Padrão circular`, `1:1`, `3:4`, `2:3`, `6:9`, `9:16`, `16:9` ou `Original`) e ative/desative a exibição da foto da Persona.
+  - **Aspect Ratio & Slider de Tamanho dos Avatares no Chat**: escolha livremente como a foto do Bot e da Persona aparece no chat (`Padrão circular`, `1:1`, `3:4`, `2:3`, `6:9`, `9:16`, `16:9` ou `Original`), ajuste o tamanho em tempo real (`28px–140px`) com **slider vinculado ou separado** para Bot e Persona, e ative/desative a exibição da foto da Persona.
   - **Adaptado para Android / Mobile**: botões dos cards acessíveis sem corte, modais responsivos e barra inferior via LAN/QR Code.
 - **6 Layouts de Migração &amp; Personalização Total**:
   - Layout padrão **Local Tavern** com barra lateral vertical e paleta neutra (preto, cinza escuro e cinza claro).
