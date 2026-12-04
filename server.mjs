@@ -1361,12 +1361,151 @@ const server = http.createServer(async (req, res) => {
 
     if (path === "/api/botbooru/tags" && req.method === "GET") {
       const settings = await readTavernSettings();
+      const loggedIn = Boolean(settings.botbooruToken || settings.botbooruCookie);
       const r = await fetch("https://botbooru.com/tags/top/", {
         headers: booruHeaders(settings),
         signal: AbortSignal.timeout(12_000),
       });
       const data = await r.json().catch(() => []);
-      return sendJson(res, 200, { tags: Array.isArray(data) ? data : data.tags || [] });
+      const rawTags = (Array.isArray(data) ? data : data.tags || []).map((t) =>
+        typeof t === "string"
+          ? { name: t, category: "", count: 0 }
+          : { name: t.name || "", category: t.category || "", count: t.count ?? t.post_count ?? 0 }
+      ).filter((t) => t.name);
+
+      const NSFW_RX = /^(nsfw|nsfl|smut|erotica|gore|noncon|dubcon|bdsm|hentai|fetish|futa|futanari|nude|sex|explicit|lemon|incest|yandere|mind_break|netorare|ntr|rape|tentacles|hypnosis|lactation|milf|breeding|harem_nsfw)$/i;
+      const EXTRA_NSFW_TAGS = [
+        { name: "nsfw", category: "NSFW", count: 0 },
+        { name: "nsfl", category: "NSFL", count: 0 },
+        { name: "smut", category: "NSFW", count: 0 },
+        { name: "erotica", category: "NSFW", count: 0 },
+        { name: "bdsm", category: "NSFW", count: 0 },
+        { name: "fetish", category: "NSFW", count: 0 },
+        { name: "dubcon", category: "NSFW", count: 0 },
+        { name: "noncon", category: "NSFL", count: 0 },
+        { name: "gore", category: "NSFL", count: 0 },
+        { name: "futa", category: "NSFW", count: 0 },
+        { name: "netorare", category: "NSFW", count: 0 },
+        { name: "hypnosis", category: "NSFW", count: 0 },
+      ];
+
+      let finalTags;
+      if (loggedIn) {
+        const seen = new Set(rawTags.map((t) => t.name.toLowerCase()));
+        finalTags = rawTags.map((t) => ({
+          ...t,
+          category: NSFW_RX.test(t.name) ? (/nsfl|gore|noncon/i.test(t.name) ? "NSFL" : "NSFW") : t.category,
+        }));
+        for (const extra of EXTRA_NSFW_TAGS) {
+          if (!seen.has(extra.name)) finalTags.push(extra);
+        }
+      } else {
+        finalTags = rawTags.filter((t) => !NSFW_RX.test(t.name) && !/^(nsfw|nsfl)$/i.test(t.category || ""));
+      }
+
+      return sendJson(res, 200, { tags: finalTags, loggedIn, nsfwUnlocked: loggedIn });
+    }
+
+    if (path === "/api/botbooru/tags/autocomplete" && req.method === "GET") {
+      const q = (urlObj.searchParams.get("q") || "").trim().toLowerCase();
+      const settings = await readTavernSettings();
+      const loggedIn = Boolean(settings.botbooruToken || settings.botbooruCookie);
+      const NSFW_RX = /^(nsfw|nsfl|smut|erotica|gore|noncon|dubcon|bdsm|hentai|fetish|futa|futanari|nude|sex|explicit|lemon|incest|netorare|ntr|rape|tentacles|hypnosis|lactation|breeding)$/i;
+      const out = [];
+      const seen = new Set();
+      const pushTag = (name, category = "", count = 0) => {
+        const clean = String(name || "").trim();
+        const low = clean.toLowerCase();
+        if (!clean || seen.has(low)) return;
+        if (!loggedIn && (NSFW_RX.test(low) || /^(nsfw|nsfl)$/i.test(category))) return;
+        seen.add(low);
+        const cat = NSFW_RX.test(low) ? (/nsfl|gore|noncon/i.test(low) ? "NSFL" : "NSFW") : category;
+        out.push({ name: clean, category: cat, count });
+      };
+
+      // 1) Try live BotBooru tags search endpoint if query provided
+      if (q.length >= 1) {
+        try {
+          const r = await fetch(`https://botbooru.com/tags/?q=${encodeURIComponent(q)}&limit=15`, {
+            headers: booruHeaders(settings),
+            signal: AbortSignal.timeout(5000),
+          });
+          if (r.ok) {
+            const d = await r.json().catch(() => null);
+            const arr = Array.isArray(d) ? d : d?.tags || d?.results || [];
+            for (const t of arr) {
+              pushTag(typeof t === "string" ? t : t.name, t.category || "", t.count ?? t.post_count ?? 0);
+            }
+          }
+        } catch {}
+      }
+
+      // 2) Supplement from BotBooru top tags
+      try {
+        const rTop = await fetch("https://botbooru.com/tags/top/", {
+          headers: booruHeaders(settings),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (rTop.ok) {
+          const dTop = await rTop.json().catch(() => []);
+          const arrTop = Array.isArray(dTop) ? dTop : dTop?.tags || [];
+          for (const t of arrTop) {
+            const n = typeof t === "string" ? t : t.name || "";
+            if (!q || n.toLowerCase().includes(q)) {
+              pushTag(n, t.category || "", t.count ?? t.post_count ?? 0);
+            }
+          }
+        }
+      } catch {}
+
+      out.sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(q) ? 1 : 0;
+        const bStarts = b.name.toLowerCase().startsWith(q) ? 1 : 0;
+        if (bStarts !== aStarts) return bStarts - aStarts;
+        return (b.count || 0) - (a.count || 0);
+      });
+      return sendJson(res, 200, { tags: out.slice(0, 18), loggedIn });
+    }
+
+    if (path === "/api/botbooru/import-as-persona" && req.method === "POST") {
+      const { postId } = await readBody(req);
+      if (!postId) return sendJson(res, 400, { error: "Informe o postId do BotBooru." });
+      const settings = await readTavernSettings();
+      const post = await fetchBotbooruPost(postId, settings);
+
+      const id = randomUUID();
+      let avatar = "";
+      if (post.filename) {
+        try {
+          const imgRes = await fetch(`https://botbooru.com/images/${encodeURIComponent(post.filename)}`, {
+            headers: booruHeaders(settings),
+            signal: AbortSignal.timeout(20_000),
+          });
+          if (imgRes.ok) {
+            const buf = Buffer.from(await imgRes.arrayBuffer());
+            await writeFile(join(PERSONA_AVATARS_DIR, `${id}.png`), buf);
+            avatar = `${id}.png`;
+          }
+        } catch {}
+      }
+
+      const name = String(post.meta_name || post.character_name || `Persona #${postId}`).trim();
+      const title = String(post.tagline || "").trim().slice(0, 100);
+      const descParts = [];
+      if (post.description?.trim()) descParts.push(post.description.trim());
+      if (post.personality?.trim()) descParts.push(`Personalidade:\n${post.personality.trim()}`);
+      const description = descParts.join("\n\n").trim();
+
+      const record = {
+        id,
+        name,
+        title,
+        description,
+        avatar,
+        createdAt: Date.now(),
+      };
+      await writeFile(join(PERSONAS_DIR, `${id}.json`), JSON.stringify(record, null, 2), "utf-8");
+      return sendJson(res, 200, record);
     }
 
     if (path === "/api/botbooru/search" && req.method === "POST") {

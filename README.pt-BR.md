@@ -56,7 +56,12 @@ O **Local Tavern** é uma aplicação web local em Node.js (zero dependências e
   - Gera personagens e personas **Originais** ou **Já Existentes** (com pesquisa automática na Wikipedia/Fandom + imagens de referência + avatar no SwarmUI).
   - **Bot Updater Seguro**: Atualiza imagem ou ficha inteira buscando no BotBooru / Chub.ai / Web — se a atualização completa falhar, atualiza *apenas a imagem* mantendo seu bot original 100% intacto.
 - **BotBooru Explorer**:
-  - Integração com a API oficial do BotBooru (com login opcional), **tags clicáveis** nos cards e detalhes para filtrar só bots com aquela tag, seletor de resultados por página (`12`, `24`, `48` ou **Sem limite / Scroll Infinito**) e paginação no topo e no final da página.
+  - Integração com a API oficial do BotBooru (login opcional libera tags **NSFW/NSFL** adicionais no seletor de tags mais usadas), **autopreenchimento ao vivo** das tags conforme você digita, **tags coloridas por categoria do BotBooru** separadas visualmente da busca por texto livre, tags clicáveis nos cards/detalhes, `12 / 24 / 48` ou **Sem limite / Scroll Infinito**, e botão **"👤 Usar como Persona"** (importa apenas os dados essenciais + foto do bot como uma Persona).
+- **Controles de Chat, Avatares Customizáveis & Suporte Android**:
+  - Apague um reply específico ou apague uma mensagem + tudo após ela direto no chat; lista visual para apagar Personas em 1 clique.
+  - **Lightbox de Foto Completa**: clique na foto de perfil do Bot ou da Persona no chat para abrir/baixar a imagem completa.
+  - **Aspect Ratio dos Avatares no Chat**: escolha livremente como a foto do Bot e da Persona aparece no chat (`Padrão circular`, `1:1`, `3:4`, `2:3`, `6:9`, `9:16`, `16:9` ou `Original`) e ative/desative a exibição da foto da Persona.
+  - **Adaptado para Android / Mobile**: botões dos cards acessíveis sem corte, modais responsivos e barra inferior via LAN/QR Code.
 - **6 Layouts de Migração &amp; Personalização Total**:
   - Layout padrão **Local Tavern** com barra lateral vertical e paleta neutra (preto, cinza escuro e cinza claro).
   - Alterne em 1 clique para layouts familiares: **Local Tavern Padrão**, **Character.AI**, **Chub.ai / Venus**, **SillyTavern Classic**, **JanitorAI / Agnai** e **Local Tavern Gold**.

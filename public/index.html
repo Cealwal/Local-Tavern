@@ -7,7 +7,7 @@
   <title>Local Tavern — Central AI Hub</title>
   <link rel="icon" type="image/jpeg" href="/assets/logo-minimal.jpg" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/styles.css?v=1.0.2" />
+  <link rel="stylesheet" href="/styles.css?v=1.0.5" />
 </head>
 <body class="layout-local-tavern">
   <!-- SPLASH SCREEN (MINIMALIST LOCAL TAVERN LOGO) -->
@@ -543,16 +543,21 @@
         <div class="booru-shell">
           <aside class="booru-sidebar">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:11.5px;text-transform:uppercase;color:var(--accent-light);">Tags Populares</strong>
+              <strong style="font-size:11.5px;text-transform:uppercase;color:var(--accent-light);">Tags Mais Usadas</strong>
               <button class="msg-act-btn" id="booruClearSearchBtn">Limpar</button>
             </div>
+            <div class="booru-nsfw-banner" id="booruNsfwBanner">🔒 Faça login no BotBooru para liberar tags NSFW/NSFL.</div>
             <div id="booruTopTags" style="display:flex;flex-direction:column;gap:2px;"></div>
           </aside>
 
           <div>
-            <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-              <input type="text" id="booruSearchInput" class="search-input" style="flex:1;" placeholder="Search by name or tag..." />
-              <button class="btn" id="booruAdvToggleBtn">Avançado ▾</button>
+            <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:flex-start;">
+              <div class="booru-search-wrap">
+                <input type="text" id="booruSearchInput" class="search-input" autocomplete="off" placeholder="Tags do BotBooru (digite p/ autopreencher, ex: fantasy -gore)..." />
+                <div class="booru-autocomplete" id="booruAutoComplete"></div>
+              </div>
+              <input type="text" id="booruWritingInput" class="search-input" style="flex:0.8;min-width:170px;" placeholder="📝 Texto livre (nome / ficha)..." />
+              <button class="btn" id="booruAdvToggleBtn">Datas ▾</button>
               <button class="btn btn-primary" id="booruSearchBtn">Pesquisar</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
@@ -564,7 +569,6 @@
               <label class="check" style="font-size:12px;"><input type="checkbox" id="booruHideAi" /> Hide AI</label>
             </div>
             <div class="booru-adv-panel" id="booruAdvPanel">
-              <label class="field">Search inside the writing<input type="text" id="booruWritingInput" placeholder="Palavras dentro da ficha..." /></label>
               <div class="row-2">
                 <label class="field">From date<input type="date" id="booruDateFrom" /></label>
                 <label class="field">To date<input type="date" id="booruDateTo" /></label>
@@ -825,6 +829,39 @@
               <label class="check"><input type="checkbox" id="uiShowGalleryBg" checked /> Exibir Imagem de Fundo na Galeria</label>
               <label class="check"><input type="checkbox" id="uiShowSplash" checked /> Exibir Splash Screen ao Abrir</label>
             </div>
+          </div>
+
+          <div class="studio-form">
+            <h3 style="font-size:13px;color:var(--accent-light);text-transform:uppercase;">Avatares no Chat (Bot &amp; Persona)</h3>
+            <div class="row-2">
+              <label class="field">Aspect Ratio da Foto do Bot no Chat
+                <select id="uiBotAvatarRatio">
+                  <option value="default">Padrão (Círculo 38px)</option>
+                  <option value="1:1">Quadrado (1:1)</option>
+                  <option value="3:4">Retrato (3:4)</option>
+                  <option value="2:3">Vertical (2:3)</option>
+                  <option value="6:9">Alto (6:9)</option>
+                  <option value="9:16">Portrait Full (9:16)</option>
+                  <option value="16:9">Widescreen (16:9)</option>
+                  <option value="auto">Original (Sem corte)</option>
+                </select>
+              </label>
+              <label class="field">Aspect Ratio da Foto da Persona no Chat
+                <select id="uiPersonaAvatarRatio">
+                  <option value="same">Igual ao padrão do Bot (Padrão)</option>
+                  <option value="default">Padrão (Círculo 38px)</option>
+                  <option value="1:1">Quadrado (1:1)</option>
+                  <option value="3:4">Retrato (3:4)</option>
+                  <option value="2:3">Vertical (2:3)</option>
+                  <option value="6:9">Alto (6:9)</option>
+                  <option value="9:16">Portrait Full (9:16)</option>
+                  <option value="16:9">Widescreen (16:9)</option>
+                  <option value="auto">Original (Sem corte)</option>
+                </select>
+              </label>
+            </div>
+            <label class="check"><input type="checkbox" id="uiShowPersonaAvatar" checked /> Mostrar foto da Persona nas mensagens do chat</label>
+            <div style="font-size:11.5px;color:var(--text-muted);">Dica: clique em qualquer foto de perfil do Bot ou Persona no chat para abrir a imagem completa.</div>
             <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
               <button class="btn" id="uiResetNeutralBtn">↺ Restaurar Neutro Padrão</button>
               <button class="btn btn-primary" id="uiSaveAppearanceBtn">💾 Salvar Personalização</button>
@@ -929,7 +966,21 @@
     </div>
   </div>
 
-  <script src="/i18n.js?v=1.0.4"></script>
-  <script src="/app.js?v=1.0.4"></script>
+  <!-- AVATAR FULL-IMAGE LIGHTBOX MODAL -->
+  <div class="booru-modal-backdrop" id="avatarLightboxBackdrop">
+    <div class="avatar-lightbox-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:12px;">
+        <strong id="avatarLightboxTitle" style="font-size:14px;color:var(--accent-light);">Avatar</strong>
+        <div style="display:flex;gap:6px;">
+          <a id="avatarLightboxDownload" href="#" download class="btn btn-sm" style="text-decoration:none;">💾 Baixar</a>
+          <button class="btn btn-sm" id="closeAvatarLightboxBtn">✕</button>
+        </div>
+      </div>
+      <img id="avatarLightboxImg" class="avatar-lightbox-img" src="" alt="Avatar Completo" />
+    </div>
+  </div>
+
+  <script src="/i18n.js?v=1.0.5"></script>
+  <script src="/app.js?v=1.0.5"></script>
 </body>
 </html>

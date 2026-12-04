@@ -573,6 +573,8 @@ async function openCharacter(id, targetBranchId = null) {
   if (char.alternate_greetings?.length) subParts.push(`${char.alternate_greetings.length + 1} saudações`);
   if (char.character_book?.entries?.length) subParts.push(`${char.character_book.entries.length} lorebook`);
   $("chatSub").textContent = subParts.join(" • ") || (char.tags || []).slice(0, 4).join(" • ") || "Roleplay ativo";
+  $("chatAvatar").classList.toggle("avatar-clickable", Boolean(char.avatarFile));
+  $("chatAvatar").title = char.avatarFile ? "Clique para ver a foto completa" : "";
   $("chatAvatar").innerHTML = char.avatarFile
     ? `<img src="/avatars/${char.avatarFile}" alt="${escapeHtml(char.name)}" />`
     : escapeHtml(char.name[0].toUpperCase());
@@ -582,6 +584,25 @@ async function openCharacter(id, targetBranchId = null) {
   renderMessages();
   switchView("chat");
 }
+
+function openAvatarLightbox(src, title = "Avatar") {
+  if (!src) return;
+  $("avatarLightboxImg").src = src;
+  $("avatarLightboxTitle").textContent = title;
+  $("avatarLightboxDownload").href = src;
+  $("avatarLightboxBackdrop").classList.add("open");
+}
+
+$("closeAvatarLightboxBtn")?.addEventListener("click", () => $("avatarLightboxBackdrop")?.classList.remove("open"));
+$("avatarLightboxBackdrop")?.addEventListener("click", (e) => {
+  if (e.target === $("avatarLightboxBackdrop")) $("avatarLightboxBackdrop").classList.remove("open");
+});
+
+$("chatAvatar")?.addEventListener("click", () => {
+  if (state.activeChar?.avatarFile) {
+    openAvatarLightbox(`/avatars/${state.activeChar.avatarFile}`, state.activeChar.name || "Bot");
+  }
+});
 
 // === CHAT RENDERING ===
 function renderMessages() {
@@ -602,8 +623,8 @@ function renderMessages() {
       totalChars += text.length;
       const isUser = m.role === "user";
       const avatarHtml = isUser
-        ? `<div class="avatar">${persona?.avatar ? `<img src="/persona-avatars/${persona.avatar}" />` : escapeHtml(userName[0].toUpperCase())}</div>`
-        : `<div class="avatar">${state.activeChar?.avatarFile ? `<img src="/avatars/${state.activeChar.avatarFile}" />` : escapeHtml(charName[0].toUpperCase())}</div>`;
+        ? `<div class="avatar ${persona?.avatar ? "avatar-clickable" : ""}" ${persona?.avatar ? `data-lightbox-src="/persona-avatars/${persona.avatar}" data-lightbox-title="${escapeHtml(userName)}" title="Clique para ver a foto completa"` : ""}>${persona?.avatar ? `<img src="/persona-avatars/${persona.avatar}" />` : escapeHtml(userName[0].toUpperCase())}</div>`
+        : `<div class="avatar ${state.activeChar?.avatarFile ? "avatar-clickable" : ""}" ${state.activeChar?.avatarFile ? `data-lightbox-src="/avatars/${state.activeChar.avatarFile}" data-lightbox-title="${escapeHtml(charName)}" title="Clique para ver a foto completa"` : ""}>${state.activeChar?.avatarFile ? `<img src="/avatars/${state.activeChar.avatarFile}" />` : escapeHtml(charName[0].toUpperCase())}</div>`;
       const swipeNav =
         !isUser && m.swipes.length > 1
           ? `<button class="msg-act-btn" data-act="prev" data-i="${i}">◀</button><span style="font-size:11px;color:var(--text-muted);">${m.idx + 1}/${m.swipes.length}</span><button class="msg-act-btn" data-act="next" data-i="${i}">▶</button>`
@@ -638,6 +659,9 @@ function renderMessages() {
     msgEl.querySelectorAll(".msg-content img").forEach((imgEl) => {
       imgEl.addEventListener("click", () => openImageInspector(imgEl.getAttribute("src"), idx));
     });
+  });
+  container.querySelectorAll("[data-lightbox-src]").forEach((avEl) => {
+    avEl.addEventListener("click", () => openAvatarLightbox(avEl.dataset.lightboxSrc, avEl.dataset.lightboxTitle));
   });
   container.scrollTop = container.scrollHeight;
 }
@@ -1972,7 +1996,7 @@ $("psImportFile").addEventListener("change", async (e) => {
   loadPersonaIntoStudio(saved.id);
 });
 
-// === BOTBOORU AUTHENTIC GALLERY (CLICKABLE TAG FILTERS + BOTTOM PAGINATION + INFINITE SCROLL) ===
+// === BOTBOORU AUTHENTIC GALLERY (CLICKABLE TAG FILTERS + AUTOCOMPLETE + COLOR CATEGORIES + PERSONA IMPORT) ===
 const booruState = {
   sort: "latest",
   page: 1,
@@ -1983,7 +2007,25 @@ const booruState = {
   loading: false,
   hasMore: true,
   loadedOnce: false,
+  tagCatMap: new Map(),
 };
+
+function getBooruTagColorClass(rawToken, explicitCat = "") {
+  const tk = String(rawToken || "").trim();
+  if (!tk) return "btag-cat-General";
+  if (tk.startsWith("-")) return "btag-cat-Exclude";
+  if (/^(artist|name):/i.test(tk)) return "btag-cat-Artist";
+  const clean = tk.replace(/^[~-]/, "").toLowerCase();
+  const cat = explicitCat || booruState.tagCatMap.get(clean) || "";
+  if (/^(nsfl|gore|noncon)$/i.test(clean) || cat === "NSFL") return "btag-cat-NSFL";
+  if (/^(nsfw|smut|erotica|bdsm|fetish|dubcon|futa|hentai|netorare|ntr|hypnosis)$/i.test(clean) || cat === "NSFW") return "btag-cat-NSFW";
+  if (cat === "Scenarios") return "btag-cat-Scenarios";
+  if (cat === "Meta") return "btag-cat-Meta";
+  if (cat === "Auto") return "btag-cat-Auto";
+  if (cat === "Artist") return "btag-cat-Artist";
+  if (cat === "Character") return "btag-cat-Character";
+  return "btag-cat-General";
+}
 
 function addBooruTagFilter(rawTag) {
   const tag = String(rawTag || "").trim().replace(/\s+/g, "_");
@@ -2012,28 +2054,147 @@ function renderBooruActiveTags() {
   const bar = $("booruActiveTagsBar");
   if (!bar) return;
   const tokens = ($("booruSearchInput")?.value || "").trim().split(/\s+/).filter(Boolean);
-  if (!tokens.length) {
+  const freeText = ($("booruWritingInput")?.value || "").trim();
+  if (!tokens.length && !freeText) {
     bar.classList.remove("has-tags");
     bar.innerHTML = "";
     return;
   }
   bar.classList.add("has-tags");
-  bar.innerHTML =
-    `<span style="color:var(--text-muted);font-weight:600;">Filtros ativos:</span>` +
-    tokens
-      .map((tk) => `<button type="button" class="booru-active-chip" data-remove-booru-tag="${escapeHtml(tk)}">${escapeHtml(tk)} ✕</button>`)
-      .join("") +
-    `<button type="button" class="btn btn-sm" id="booruClearChipsBtn">Limpar todos</button>`;
+  const parts = [];
+  if (tokens.length) {
+    parts.push(`<span style="color:var(--text-muted);font-weight:600;">🏷 Tags:</span>`);
+    for (const tk of tokens) {
+      const cls = getBooruTagColorClass(tk);
+      parts.push(`<button type="button" class="booru-active-chip ${cls}" data-remove-booru-tag="${escapeHtml(tk)}">${escapeHtml(tk)} ✕</button>`);
+    }
+  }
+  if (freeText) {
+    parts.push(`<span style="color:var(--text-muted);font-weight:600;margin-left:4px;">📝 Texto:</span>`);
+    parts.push(`<button type="button" class="booru-active-chip btag-cat-Text" id="booruClearFreeTextBtn">"${escapeHtml(freeText)}" ✕</button>`);
+  }
+  parts.push(`<button type="button" class="btn btn-sm" id="booruClearChipsBtn">Limpar todos</button>`);
+  bar.innerHTML = parts.join("");
+
   bar.querySelectorAll("[data-remove-booru-tag]").forEach((btn) =>
     btn.addEventListener("click", () => removeBooruTagFilter(btn.dataset.removeBooruTag))
   );
+  $("booruClearFreeTextBtn")?.addEventListener("click", () => {
+    $("booruWritingInput").value = "";
+    booruState.page = 1;
+    booruState.offset = 0;
+    doBooruSearch(false);
+  });
   $("booruClearChipsBtn")?.addEventListener("click", () => {
     $("booruSearchInput").value = "";
+    $("booruWritingInput").value = "";
     booruState.page = 1;
     booruState.offset = 0;
     doBooruSearch(false);
   });
 }
+
+// Live Tag Autocomplete for BotBooru search input
+let booruAcTimer = null;
+let booruAcIndex = -1;
+let booruAcItems = [];
+
+function hideBooruAutocomplete() {
+  const box = $("booruAutoComplete");
+  if (box) box.classList.remove("open");
+  booruAcIndex = -1;
+  booruAcItems = [];
+}
+
+function applyBooruAutocompletePick(tagName) {
+  const inp = $("booruSearchInput");
+  const raw = inp.value;
+  const parts = raw.split(/\s+/);
+  const last = parts[parts.length - 1] || "";
+  const prefix = last.startsWith("-") ? "-" : last.startsWith("~") ? "~" : "";
+  parts[parts.length - 1] = prefix + tagName;
+  inp.value = parts.filter(Boolean).join(" ") + " ";
+  hideBooruAutocomplete();
+  inp.focus();
+  renderBooruActiveTags();
+}
+
+$("booruSearchInput")?.addEventListener("input", () => {
+  renderBooruActiveTags();
+  clearTimeout(booruAcTimer);
+  const raw = $("booruSearchInput").value;
+  const lastToken = raw.split(/\s+/).pop() || "";
+  const cleanQuery = lastToken.replace(/^[~-]/, "").trim();
+  if (!cleanQuery || /^(artist|name):/i.test(cleanQuery)) {
+    hideBooruAutocomplete();
+    return;
+  }
+  booruAcTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`/api/botbooru/tags/autocomplete?q=${encodeURIComponent(cleanQuery)}`).then((r) => r.json());
+      const items = res.tags || [];
+      booruAcItems = items;
+      booruAcIndex = -1;
+      const box = $("booruAutoComplete");
+      if (!box || !items.length) return hideBooruAutocomplete();
+      for (const it of items) {
+        if (it.category) booruState.tagCatMap.set(it.name.toLowerCase(), it.category);
+      }
+      box.innerHTML = items
+        .map((it, idx) => {
+          const cls = getBooruTagColorClass(it.name, it.category);
+          return `<div class="booru-ac-item" data-ac-idx="${idx}" data-ac-name="${escapeHtml(it.name)}">
+            <span style="font-weight:600;">${escapeHtml(it.name)}</span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              ${it.category ? `<span class="booru-ac-cat ${cls}">${escapeHtml(it.category)}</span>` : ""}
+              ${it.count ? `<span style="font-size:11px;color:var(--text-muted);">${it.count}</span>` : ""}
+            </span>
+          </div>`;
+        })
+        .join("");
+      box.classList.add("open");
+      box.querySelectorAll("[data-ac-name]").forEach((el) =>
+        el.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          applyBooruAutocompletePick(el.dataset.acName);
+        })
+      );
+    } catch {
+      hideBooruAutocomplete();
+    }
+  }, 180);
+});
+
+$("booruSearchInput")?.addEventListener("keydown", (e) => {
+  const box = $("booruAutoComplete");
+  if (box?.classList.contains("open") && booruAcItems.length) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      booruAcIndex = (booruAcIndex + 1) % booruAcItems.length;
+      box.querySelectorAll(".booru-ac-item").forEach((el, idx) => el.classList.toggle("active", idx === booruAcIndex));
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      booruAcIndex = (booruAcIndex - 1 + booruAcItems.length) % booruAcItems.length;
+      box.querySelectorAll(".booru-ac-item").forEach((el, idx) => el.classList.toggle("active", idx === booruAcIndex));
+      return;
+    }
+    if (e.key === "Tab" || (e.key === "Enter" && booruAcIndex >= 0)) {
+      e.preventDefault();
+      const pick = booruAcItems[booruAcIndex >= 0 ? booruAcIndex : 0];
+      if (pick) applyBooruAutocompletePick(pick.name);
+      return;
+    }
+    if (e.key === "Escape") {
+      hideBooruAutocomplete();
+      return;
+    }
+  }
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.(".booru-search-wrap")) hideBooruAutocomplete();
+});
 
 function scrollBooruToTop() {
   const wrap = document.querySelector("#view-botbooru .page-wrap");
@@ -2132,8 +2293,9 @@ $("booruLoginSubmitBtn").addEventListener("click", async () => {
     $("booruPass").value = "";
     $("booruLoginPanel").classList.remove("open");
     await refreshData();
-    doBooruSearch();
-    alert(`Logado no BotBooru como @${d.username}!`);
+    loadBooruTopTags();
+    doBooruSearch(false);
+    alert(`Logado no BotBooru como @${d.username}! Tags NSFW/NSFL liberadas.`);
   } catch (err) {
     alert(`Erro no login BotBooru: ${err.message}`);
   } finally {
@@ -2144,6 +2306,7 @@ $("booruLoginSubmitBtn").addEventListener("click", async () => {
 $("booruLogoutBtn").addEventListener("click", async () => {
   await fetch("/api/botbooru/logout", { method: "POST" });
   await refreshData();
+  loadBooruTopTags();
   alert("Desconectado da conta BotBooru.");
 });
 
@@ -2172,38 +2335,65 @@ async function loadBooruTopTags() {
   try {
     const res = await fetch("/api/botbooru/tags");
     const d = await res.json();
-    const tags = (d.tags || []).slice(0, 40);
+    const banner = $("booruNsfwBanner");
+    if (banner) {
+      if (d.nsfwUnlocked) {
+        banner.classList.add("unlocked");
+        banner.textContent = "🔓 Logado: todas as tags (incluindo NSFW/NSFL) liberadas!";
+      } else {
+        banner.classList.remove("unlocked");
+        banner.textContent = "🔒 Faça login no BotBooru para liberar tags NSFW/NSFL adicionais.";
+      }
+    }
+    const tags = (d.tags || []).slice(0, 65);
+    for (const t of tags) {
+      const n = typeof t === "string" ? t : t.name;
+      if (n && t.category) booruState.tagCatMap.set(n.toLowerCase(), t.category);
+    }
     $("booruTopTags").innerHTML = tags
       .map((t) => {
         const name = typeof t === "string" ? t : t.name;
         const count = t.count ?? t.post_count ?? "";
+        const cls = getBooruTagColorClass(name, t.category || "");
         return `<div class="booru-tag-row">
-          <span class="booru-tag-name" data-add-tag="${escapeHtml(name)}">${escapeHtml(name)}</span>
-          ${count ? `<span style="font-size:10.5px;color:var(--text-muted);">${count}</span>` : ""}
+          <span class="tag booru-tag-clickable ${cls}" style="font-size:11px;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-add-tag="${escapeHtml(name)}">${escapeHtml(name)}</span>
+          ${count ? `<span style="font-size:10px;color:var(--text-muted);margin-left:auto;">${count}</span>` : ""}
           <span class="booru-tag-excl" title="Excluir tag (-${escapeHtml(name)})" data-excl-tag="${escapeHtml(name)}">−</span>
         </div>`;
       })
       .join("");
     $("booruTopTags").querySelectorAll("[data-add-tag]").forEach((el) =>
-      el.addEventListener("click", () => {
-        const inp = $("booruSearchInput");
-        const tag = el.dataset.addTag;
-        if (!inp.value.includes(tag)) inp.value = (inp.value ? inp.value + " " : "") + tag;
-        booruState.page = 1;
-        doBooruSearch();
-      })
+      el.addEventListener("click", () => addBooruTagFilter(el.dataset.addTag))
     );
     $("booruTopTags").querySelectorAll("[data-excl-tag]").forEach((el) =>
       el.addEventListener("click", (e) => {
         e.stopPropagation();
-        const inp = $("booruSearchInput");
-        const tag = "-" + el.dataset.exclTag;
-        if (!inp.value.includes(tag)) inp.value = (inp.value ? inp.value + " " : "") + tag;
-        booruState.page = 1;
-        doBooruSearch();
+        addBooruTagFilter("-" + el.dataset.exclTag);
       })
     );
   } catch {}
+}
+
+async function importBooruAsPersona(postId, btn = null) {
+  if (btn) { btn.disabled = true; btn.textContent = "Importando..."; }
+  try {
+    const r = await fetch("/api/botbooru/import-as-persona", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ postId }),
+    });
+    const persona = await r.json();
+    if (!r.ok) throw new Error(persona.error || "Falha ao importar persona");
+    await refreshData();
+    if ($("personaSelect")) $("personaSelect").value = persona.id;
+    if (btn) btn.textContent = "Persona ✓";
+    alert(`"${persona.name}" importado como Persona (apenas aparência/descrição + foto) e selecionado!`);
+    return persona;
+  } catch (err) {
+    if (btn) { btn.disabled = false; btn.textContent = "👤 Persona"; }
+    alert(`Erro ao importar como Persona: ${err.message}`);
+    return null;
+  }
 }
 
 async function openBooruDetailModal(postId) {
@@ -2218,7 +2408,9 @@ async function openBooruDetailModal(postId) {
     const tags = (p.tags || [])
       .map((t) => {
         const tn = t.name || t;
-        return `<span class="tag booru-tag-clickable tag-cat-${escapeHtml(t.category || "")}" data-booru-modal-tag="${escapeHtml(tn)}" title="Clique para filtrar só por bots com esta tag">${escapeHtml(tn)}</span>`;
+        if (t.category) booruState.tagCatMap.set(tn.toLowerCase(), t.category);
+        const cls = getBooruTagColorClass(tn, t.category || "");
+        return `<span class="tag booru-tag-clickable ${cls}" data-booru-modal-tag="${escapeHtml(tn)}" title="Clique para filtrar só por bots com esta tag">${escapeHtml(tn)}</span>`;
       })
       .join("");
     mc.innerHTML = `
@@ -2230,8 +2422,9 @@ async function openBooruDetailModal(postId) {
           ${p.has_lorebook ? "📚 Contém Lorebook<br/>" : ""}
           ${p.alternate_greetings?.length ? `💬 ${p.alternate_greetings.length + 1} Saudações<br/>` : ""}
         </div>
-        <button class="btn btn-primary" id="bmDownloadChatBtn">Baixar & Conversar Agora</button>
+        <button class="btn btn-primary" id="bmDownloadChatBtn">Baixar &amp; Conversar Agora</button>
         <button class="btn" id="bmDownloadOnlyBtn">Baixar para Biblioteca</button>
+        <button class="btn" id="bmImportPersonaBtn">👤 Usar como Persona</button>
         <a class="btn btn-sm" href="https://botbooru.com/character/${postId}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;">Abrir no botbooru.com</a>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
@@ -2272,6 +2465,10 @@ async function openBooruDetailModal(postId) {
     };
     $("bmDownloadChatBtn").addEventListener("click", () => doImport(true));
     $("bmDownloadOnlyBtn").addEventListener("click", () => doImport(false));
+    $("bmImportPersonaBtn")?.addEventListener("click", async () => {
+      const persona = await importBooruAsPersona(postId, $("bmImportPersonaBtn"));
+      if (persona) bd.classList.remove("open");
+    });
   } catch (err) {
     mc.innerHTML = `<div style="grid-column:1/-1;padding:24px;color:var(--danger);">Erro ao carregar post: ${escapeHtml(err.message)}</div>`;
   }
@@ -2299,12 +2496,15 @@ function buildBooruCardHtml(p) {
           .slice(0, 6)
           .map((t) => {
             const tn = t.name || t;
-            return `<span class="tag booru-tag-clickable tag-cat-${escapeHtml(t.category || "")}" data-booru-card-tag="${escapeHtml(tn)}" title="Filtrar por tag: ${escapeHtml(tn)}">${escapeHtml(tn)}</span>`;
+            if (t.category) booruState.tagCatMap.set(tn.toLowerCase(), t.category);
+            const cls = getBooruTagColorClass(tn, t.category || "");
+            return `<span class="tag booru-tag-clickable ${cls}" data-booru-card-tag="${escapeHtml(tn)}" title="Filtrar por tag: ${escapeHtml(tn)}">${escapeHtml(tn)}</span>`;
           })
           .join("")}
       </div>
       <div class="card-footer">
-        <button class="btn btn-sm btn-primary" style="flex:1;" data-booru-dl="${p.id}">Baixar</button>
+        <button class="btn btn-sm btn-primary" data-booru-dl="${p.id}">Baixar Bot</button>
+        <button class="btn btn-sm" data-booru-persona="${p.id}" title="Usar dados essenciais deste bot como Persona">👤 Persona</button>
         <button class="btn btn-sm" data-booru-open="${p.id}">Detalhes</button>
       </div>
     </div>
@@ -2320,6 +2520,9 @@ function bindBooruCardEvents(scopeEl) {
       e.stopPropagation();
       addBooruTagFilter(el.dataset.booruCardTag);
     })
+  );
+  scopeEl.querySelectorAll("[data-booru-persona]").forEach((btn) =>
+    btn.addEventListener("click", () => importBooruAsPersona(btn.dataset.booruPersona, btn))
   );
   scopeEl.querySelectorAll("[data-booru-dl]").forEach((btn) =>
     btn.addEventListener("click", async () => {
@@ -2337,7 +2540,7 @@ function bindBooruCardEvents(scopeEl) {
         await refreshData();
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = "Baixar";
+        btn.textContent = "Baixar Bot";
         alert(`Erro ao baixar: ${err.message}`);
       }
     })
@@ -3248,6 +3451,9 @@ const DEFAULT_UI_PREFS = {
   showHero: true,
   showGalleryBg: true,
   showSplash: true,
+  botAvatarRatio: "default",
+  personaAvatarRatio: "same",
+  showPersonaAvatar: true,
 };
 
 const ALL_LAYOUT_CLASSES = [
@@ -3259,6 +3465,8 @@ const ALL_LAYOUT_CLASSES = [
   "layout-tavern-gold",
 ];
 
+const AVATAR_RATIO_SLUGS = ["1-1", "3-4", "2-3", "6-9", "9-16", "16-9", "auto"];
+
 let currentLayoutPreset = "local-tavern";
 
 function isLightHex(hex) {
@@ -3266,6 +3474,10 @@ function isLightHex(hex) {
   if (c.length !== 6) return false;
   const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
   return (r * 299 + g * 587 + b * 114) / 1000 > 155;
+}
+
+function ratioToSlug(r) {
+  return String(r || "default").replace(":", "-");
 }
 
 function applyUiPrefs(raw) {
@@ -3291,6 +3503,17 @@ function applyUiPrefs(raw) {
     btn.classList.toggle("active", btn.dataset.layout === currentLayoutPreset);
   });
 
+  // Bot & Persona chat avatar aspect ratios + persona visibility
+  AVATAR_RATIO_SLUGS.forEach((s) => {
+    document.body.classList.remove(`bot-av-${s}`, `persona-av-${s}`);
+  });
+  const botSlug = ratioToSlug(p.botAvatarRatio);
+  if (botSlug !== "default") document.body.classList.add(`bot-av-${botSlug}`);
+  const effectivePersonaRatio = p.personaAvatarRatio === "same" ? p.botAvatarRatio : p.personaAvatarRatio;
+  const personaSlug = ratioToSlug(effectivePersonaRatio);
+  if (personaSlug !== "default") document.body.classList.add(`persona-av-${personaSlug}`);
+  document.body.classList.toggle("hide-persona-avatar", p.showPersonaAvatar === false);
+
   document.body.classList.toggle("chat-panels-swapped", p.panelSide === "left");
   document.body.classList.toggle("nav-bottom-desktop", p.navPos === "bottom");
   document.body.classList.toggle("hide-gallery-hero", !p.showHero);
@@ -3309,6 +3532,9 @@ function applyUiPrefs(raw) {
   if ($("uiShowHero")) $("uiShowHero").checked = p.showHero;
   if ($("uiShowGalleryBg")) $("uiShowGalleryBg").checked = p.showGalleryBg;
   if ($("uiShowSplash")) $("uiShowSplash").checked = p.showSplash;
+  if ($("uiBotAvatarRatio")) $("uiBotAvatarRatio").value = p.botAvatarRatio || "default";
+  if ($("uiPersonaAvatarRatio")) $("uiPersonaAvatarRatio").value = p.personaAvatarRatio || "same";
+  if ($("uiShowPersonaAvatar")) $("uiShowPersonaAvatar").checked = p.showPersonaAvatar !== false;
 
   try { localStorage.setItem("lt_ui_prefs", JSON.stringify(p)); } catch {}
 }
@@ -3329,6 +3555,9 @@ function readUiPrefsFromForm() {
     showHero: $("uiShowHero").checked,
     showGalleryBg: $("uiShowGalleryBg").checked,
     showSplash: $("uiShowSplash").checked,
+    botAvatarRatio: $("uiBotAvatarRatio")?.value || "default",
+    personaAvatarRatio: $("uiPersonaAvatarRatio")?.value || "same",
+    showPersonaAvatar: $("uiShowPersonaAvatar") ? $("uiShowPersonaAvatar").checked : true,
   };
 }
 
@@ -3427,7 +3656,7 @@ $("themePresetsBar")?.querySelectorAll("[data-theme]").forEach((btn) =>
 );
 
 // Live preview on any appearance control change
-["uiBgColor", "uiCardColor", "uiAccentColor", "uiTextColor", "uiFontSize", "uiRadius", "uiChatW", "uiCardSize", "uiPanelSide", "uiNavPos", "uiShowHero", "uiShowGalleryBg", "uiShowSplash"].forEach((id) => {
+["uiBgColor", "uiCardColor", "uiAccentColor", "uiTextColor", "uiFontSize", "uiRadius", "uiChatW", "uiCardSize", "uiPanelSide", "uiNavPos", "uiShowHero", "uiShowGalleryBg", "uiShowSplash", "uiBotAvatarRatio", "uiPersonaAvatarRatio", "uiShowPersonaAvatar"].forEach((id) => {
   $(id)?.addEventListener("input", () => applyUiPrefs(readUiPrefsFromForm()));
   $(id)?.addEventListener("change", () => applyUiPrefs(readUiPrefsFromForm()));
 });
