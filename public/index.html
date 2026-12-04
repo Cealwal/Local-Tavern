@@ -7,7 +7,7 @@
   <title>Local Tavern — Central AI Hub</title>
   <link rel="icon" type="image/jpeg" href="/assets/logo-minimal.jpg" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/styles.css?v=1.0.7" />
+  <link rel="stylesheet" href="/styles.css?v=1.0.9" />
 </head>
 <body class="layout-local-tavern">
   <!-- SPLASH SCREEN (MINIMALIST LOCAL TAVERN LOGO) -->
@@ -108,6 +108,10 @@
           Arraste e solte Character Cards (<strong>.PNG SillyTavern/BotBooru V2/V3</strong> ou <strong>.JSON</strong>) aqui — sincronizado com o LM Studio!
         </div>
         <div class="cards-grid" id="cardsGrid"></div>
+        <footer class="project-footer-bar">
+          <span>🏮 <strong>Local Tavern</strong> — Open-Source (MIT) • 100% Local</span>
+          <a href="https://github.com/Cealwal/Local-Tavern" target="_blank" rel="noopener">⭐ Projeto Original no GitHub ↗</a>
+        </footer>
       </div>
     </section>
 
@@ -122,9 +126,21 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent-light);">💬 Meus Chats</strong>
             <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm" id="toggleChatsBulkBtn" title="Selecionar chats para excluir ou resetar">☑</button>
               <button class="btn btn-sm" id="refreshChatsHubBtn" title="Atualizar lista">↻</button>
               <button class="btn btn-sm" id="closeChatsSidebarBtn" title="Fechar aba de conversas">✕</button>
             </div>
+          </div>
+          <div class="chats-bulk-bar" id="chatsBulkBar">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <strong id="chatsBulkCount">0 selecionado(s)</strong>
+              <div style="display:flex;gap:4px;">
+                <button class="btn btn-sm" id="chatsBulkSelectAllBtn" style="padding:2px 6px;font-size:10.5px;">Todos</button>
+                <button class="btn btn-sm" id="chatsBulkClearBtn" style="padding:2px 6px;font-size:10.5px;">Limpar</button>
+              </div>
+            </div>
+            <button class="btn btn-sm" id="chatsBulkDeleteBranchesBtn" title="Apaga todas as ramificações e deixa só o 1º chat vazio com a 1ª mensagem do bot">✂ Só Ramificações (Resetar Chat 1)</button>
+            <button class="btn btn-sm btn-danger" id="chatsBulkDeleteAllBtn" title="Apaga permanentemente todo o histórico de chats dos bots selecionados">🗑 Deletar Tudo</button>
           </div>
           <div style="font-size:11px;color:var(--text-muted);">Clique em um bot para ver suas conversas e ramificações.</div>
           <div id="chatsHubList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -168,11 +184,16 @@
 
         <!-- RIGHT DRAWER -->
         <aside class="drawer" id="rightDrawer">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent-light);">⚙ Painel do Chat</strong>
-            <button class="btn btn-sm" id="closeRightDrawerBtn" title="Fechar painel">✕</button>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <button class="btn btn-sm" id="resetDrawerOrderBtn" title="Restaurar ordem padrão das categorias">↺</button>
+              <button class="btn btn-sm" id="closeRightDrawerBtn" title="Fechar painel">✕</button>
+            </div>
           </div>
-          <div class="drawer-section">
+          <div style="font-size:10.5px;color:var(--text-muted);margin-top:-6px;">Clique no título para expandir/retrair ou arraste <code>⋮⋮</code> para reordenar.</div>
+          <div id="drawerSectionsList" style="display:flex;flex-direction:column;gap:11px;">
+          <div class="drawer-section" data-drawer-sec="llm">
             <h3>Modelo &amp; Desempenho (LM Studio)</h3>
             <label class="field">Modelo Ativo<select id="modelSelect"></select></label>
             <label class="field">Temperatura (<span id="tempVal">0.85</span>)<input type="range" id="tempRange" min="0.1" max="1.5" step="0.05" value="0.85" /></label>
@@ -195,7 +216,7 @@
             <button class="btn btn-sm" id="saveDefaultLlmBtn" title="Sempre carregar este modelo LLM e parâmetros como padrão">⭐ Definir LLM + Parâmetros como Default</button>
           </div>
 
-          <div class="drawer-section">
+          <div class="drawer-section" data-drawer-sec="memory">
             <h3>Memória de Mundo (4 Camadas — 25 msgs)</h3>
             <div style="font-size:11.5px;color:var(--text-muted);" id="memoryInfoText">0 capítulos salvos.</div>
             <label class="field">Intervalo por capítulo (msgs)<input type="number" id="memoryIntervalInput" value="25" min="5" max="100" /></label>
@@ -211,7 +232,7 @@
             </div>
           </div>
 
-          <div class="drawer-section">
+          <div class="drawer-section" data-drawer-sec="persona">
             <h3>Persona &amp; Helpers</h3>
             <label class="field">Persona Ativa<select id="personaSelect"></select></label>
             <label class="check"><input type="checkbox" id="optFormat" checked /> Formatting Helper (*ações* / "falas")</label>
@@ -223,7 +244,7 @@
             <label class="field">Author's Note / OOC<textarea id="memoryInput" class="small" rows="2" placeholder="Reforço injetado todo turno..."></textarea></label>
           </div>
 
-          <div class="drawer-section">
+          <div class="drawer-section" data-drawer-sec="swarmui">
             <h3 data-i18n="swarm.title">SwarmUI (Ilustração de Cena)</h3>
             <label class="field">Perfil do Agente de Imagem<select id="chatImageAgentSelect"></select></label>
             <label class="check"><input type="checkbox" id="optAutoIllustrate" /> Auto-Ilustrar cena após resposta</label>
@@ -269,7 +290,7 @@
             <button class="btn btn-sm" id="saveDefaultSwarmBtn" data-i18n="swarm.save_default" title="Sempre carregar este checkpoint, LoRAs e parâmetros do SwarmUI como padrão">⭐ Definir SwarmUI como Default</button>
           </div>
 
-          <div class="drawer-section">
+          <div class="drawer-section" data-drawer-sec="appearance">
             <h3>Aparência &amp; Backup</h3>
             <label class="field">Fundo do Chat (URL)<input type="text" id="bgUrlInput" placeholder="Vazio = avatar do bot" /></label>
             <label class="field">Desfoque (Blur)<input type="range" id="bgBlurRange" min="0" max="24" value="10" /></label>
@@ -279,6 +300,7 @@
               <input type="file" id="importChatInput" accept=".json" hidden />
               <button class="btn btn-sm" id="importChatBtn" style="flex:1;">Importar Chat</button>
             </div>
+          </div>
           </div>
         </aside>
       </div>
@@ -548,6 +570,10 @@
             <div class="status-pill" id="booruAuthStatus">Conta: Visitante</div>
             <button class="btn btn-sm" id="booruToggleLoginBtn">Entrar na Conta</button>
           </div>
+        </div>
+        <div class="booru-site-bar">
+          <span>🌐 Explorando via API oficial do <strong>BotBooru</strong></span>
+          <a href="https://botbooru.com" target="_blank" rel="noopener">Ir para o site oficial botbooru.com ↗</a>
         </div>
 
         <div class="booru-adv-panel" id="booruLoginPanel">
@@ -905,6 +931,11 @@
             </div>
           </div>
         </div>
+
+        <footer class="project-footer-bar">
+          <span>🏮 <strong>Local Tavern</strong> — Open-Source (MIT) • Feito com Google Antigravity + Gemini</span>
+          <a href="https://github.com/Cealwal/Local-Tavern" target="_blank" rel="noopener">⭐ Projeto Original no GitHub ↗</a>
+        </footer>
       </div>
     </section>
 
@@ -1016,7 +1047,7 @@
     </div>
   </div>
 
-  <script src="/i18n.js?v=1.0.8"></script>
-  <script src="/app.js?v=1.0.8"></script>
+  <script src="/i18n.js?v=1.0.9"></script>
+  <script src="/app.js?v=1.0.9"></script>
 </body>
 </html>

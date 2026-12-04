@@ -28,6 +28,9 @@ const state = {
   expandedHubBotId: null,
   galleryMode: "bots",
   studioTab: "bot",
+  chatsBulkMode: false,
+  selectedChatBotIds: new Set(),
+  lastHubCharIds: [],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -578,8 +581,10 @@ async function refreshChatsHub() {
     }
 
     const chats = [...byChar.values()].sort((a, b) => b.totalMsgs - a.totalMsgs);
+    state.lastHubCharIds = chats.map((c) => c.charId);
+    if ($("chatsBulkCount")) $("chatsBulkCount").textContent = `${state.selectedChatBotIds.size} selecionado(s)`;
     if (chats.length === 0) {
-      listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:10px;">Nenhuma conversa salva ainda. Escolha um personagem na aba Personagens para começar!</div>`;
+      listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:10px;">Nenhuma conversa salva ainda. Escolha um personagem na aba Galeria para começar!</div>`;
       return;
     }
 
@@ -619,9 +624,11 @@ async function refreshChatsHub() {
             branchHtml += renderBranchItem(c, sub, true);
           }
         }
+        const isSelBot = state.selectedChatBotIds.has(c.charId);
         return `
         <div class="chat-bot-group">
           <div class="chat-bot-header ${isExpanded ? "active" : ""}" data-toggle-bot="${c.charId}">
+            ${state.chatsBulkMode ? `<input type="checkbox" data-sel-chat-bot="${c.charId}" ${isSelBot ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent);flex-shrink:0;" />` : ""}
             <div class="avatar" style="width:30px;height:30px;font-size:12px;">
               ${c.avatarFile ? `<img src="/avatars/${c.avatarFile}" />` : escapeHtml((c.name || "?")[0].toUpperCase())}
             </div>
@@ -635,6 +642,16 @@ async function refreshChatsHub() {
         </div>`;
       })
       .join("");
+
+    // Bulk chat selection checkboxes
+    listEl.querySelectorAll("[data-sel-chat-bot]").forEach((cb) => {
+      cb.addEventListener("click", (e) => e.stopPropagation());
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selectedChatBotIds.add(cb.dataset.selChatBot);
+        else state.selectedChatBotIds.delete(cb.dataset.selChatBot);
+        if ($("chatsBulkCount")) $("chatsBulkCount").textContent = `${state.selectedChatBotIds.size} selecionado(s)`;
+      });
+    });
 
     // Clicking Bot header expands/collapses its conversations list!
     listEl.querySelectorAll("[data-toggle-bot]").forEach((hdr) =>
@@ -3055,6 +3072,210 @@ $("closeRightDrawerBtn")?.addEventListener("click", () => {
 });
 $("drawerBackdrop")?.addEventListener("click", closeMobileDrawers);
 $("refreshChatsHubBtn")?.addEventListener("click", refreshChatsHub);
+
+// === CHATS HUB BULK SELECT & DELETE / RESET BRANCHES ===
+$("toggleChatsBulkBtn")?.addEventListener("click", () => {
+  state.chatsBulkMode = !state.chatsBulkMode;
+  $("chatsBulkBar")?.classList.toggle("open", state.chatsBulkMode);
+  if (!state.chatsBulkMode) state.selectedChatBotIds.clear();
+  refreshChatsHub();
+});
+
+$("chatsBulkSelectAllBtn")?.addEventListener("click", () => {
+  for (const cid of state.lastHubCharIds) state.selectedChatBotIds.add(cid);
+  refreshChatsHub();
+});
+
+$("chatsBulkClearBtn")?.addEventListener("click", () => {
+  state.selectedChatBotIds.clear();
+  refreshChatsHub();
+});
+
+async function runBulkChatCleanup(mode) {
+  const ids = [...state.selectedChatBotIds];
+  if (!ids.length) return alert("Selecione pelo menos 1 bot na lista de Meus Chats.");
+  const msg =
+    mode === "all"
+      ? `DELETAR TUDO: apagar permanentemente TODOS os chats e ramificações de ${ids.length} bot(s) selecionado(s)?`
+      : `SÓ RAMIFICAÇÕES: apagar todas as ramificações de ${ids.length} bot(s) selecionado(s) e deixar apenas o 1º chat limpo com a primeira mensagem do bot?`;
+  if (!confirm(msg)) return;
+
+  for (const cid of ids) {
+    const char = state.characters.find((x) => x.id === cid);
+    const nextBranches =
+      mode === "branches_only" && char
+        ? [
+            {
+              id: "main",
+              name: "Chat Principal",
+              messages: makeInitialMessages(char),
+              memorySummary: "",
+              coreFacts: [],
+              chapters: [],
+              lastSummarizedCount: 0,
+            },
+          ]
+        : [];
+    await fetch(`/api/chats/${encodeURIComponent(cid)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ branches: nextBranches }),
+    });
+    try {
+      if (nextBranches.length === 0) {
+        localStorage.removeItem(`ct_branches_${cid}`);
+        localStorage.removeItem(`ct_chat_${cid}`);
+      } else {
+        localStorage.setItem(`ct_branches_${cid}`, JSON.stringify(nextBranches));
+      }
+    } catch {}
+    if (state.activeChar?.id === cid) {
+      state.branches = nextBranches.length
+        ? nextBranches
+        : [
+            {
+              id: "main",
+              name: "Chat Principal",
+              messages: char ? makeInitialMessages(char) : [],
+              memorySummary: "",
+              coreFacts: [],
+              chapters: [],
+              lastSummarizedCount: 0,
+            },
+          ];
+      state.activeBranchId = state.branches[0].id;
+      renderBranchSelector();
+      updateMemoryUI();
+      renderMessages();
+    }
+  }
+  state.selectedChatBotIds.clear();
+  refreshChatsHub();
+}
+
+$("chatsBulkDeleteAllBtn")?.addEventListener("click", () => runBulkChatCleanup("all"));
+$("chatsBulkDeleteBranchesBtn")?.addEventListener("click", () => runBulkChatCleanup("branches_only"));
+
+// === COLLAPSIBLE & DRAG-AND-DROP REORDERABLE CHAT DRAWER SECTIONS ===
+const DEFAULT_DRAWER_ORDER = ["llm", "memory", "persona", "swarmui", "appearance"];
+
+function initDraggableDrawerSections() {
+  const list = $("drawerSectionsList");
+  if (!list) return;
+
+  let collapsedSet = new Set();
+  try {
+    collapsedSet = new Set(JSON.parse(localStorage.getItem("lt_drawer_collapsed") || "[]"));
+  } catch {}
+
+  const saveCollapsed = () => {
+    try { localStorage.setItem("lt_drawer_collapsed", JSON.stringify([...collapsedSet])); } catch {}
+  };
+  const saveOrder = () => {
+    const order = [...list.querySelectorAll(".drawer-section[data-drawer-sec]")].map((s) => s.dataset.drawerSec);
+    try { localStorage.setItem("lt_drawer_order", JSON.stringify(order)); } catch {}
+  };
+
+  // Restore saved order
+  try {
+    const savedOrder = JSON.parse(localStorage.getItem("lt_drawer_order") || "null");
+    if (Array.isArray(savedOrder)) {
+      for (const secId of savedOrder) {
+        const el = list.querySelector(`.drawer-section[data-drawer-sec="${secId}"]`);
+        if (el) list.appendChild(el);
+      }
+    }
+  } catch {}
+
+  let draggedSec = null;
+
+  list.querySelectorAll(".drawer-section[data-drawer-sec]").forEach((sec) => {
+    const secId = sec.dataset.drawerSec;
+    const h3 = sec.querySelector(":scope > h3");
+    if (!h3 || sec.querySelector(":scope > .drawer-sec-head")) return;
+
+    const head = document.createElement("div");
+    head.className = "drawer-sec-head";
+    const left = document.createElement("div");
+    left.className = "drawer-sec-head-left";
+    const handle = document.createElement("span");
+    handle.className = "drawer-drag-handle";
+    handle.textContent = "⋮⋮";
+    handle.title = "Arraste para reordenar";
+    left.appendChild(handle);
+    left.appendChild(h3);
+
+    const chev = document.createElement("span");
+    chev.className = "drawer-sec-chevron";
+    chev.textContent = "▾";
+
+    head.appendChild(left);
+    head.appendChild(chev);
+
+    const body = document.createElement("div");
+    body.className = "drawer-sec-body";
+    while (sec.firstChild) body.appendChild(sec.firstChild);
+
+    sec.appendChild(head);
+    sec.appendChild(body);
+    sec.setAttribute("draggable", "true");
+
+    if (collapsedSet.has(secId)) sec.classList.add("sec-collapsed");
+
+    head.addEventListener("click", () => {
+      sec.classList.toggle("sec-collapsed");
+      if (sec.classList.contains("sec-collapsed")) collapsedSet.add(secId);
+      else collapsedSet.delete(secId);
+      saveCollapsed();
+    });
+
+    sec.addEventListener("dragstart", (e) => {
+      // Allow dragging from header/handle (not when highlighting text inside inputs/textareas)
+      if (e.target.closest?.("input, textarea, select, button")) {
+        e.preventDefault();
+        return;
+      }
+      draggedSec = sec;
+      sec.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    sec.addEventListener("dragend", () => {
+      sec.classList.remove("dragging");
+      list.querySelectorAll(".drawer-section").forEach((s) => s.classList.remove("drag-over"));
+      draggedSec = null;
+    });
+    sec.addEventListener("dragover", (e) => {
+      if (!draggedSec || draggedSec === sec) return;
+      e.preventDefault();
+      sec.classList.add("drag-over");
+    });
+    sec.addEventListener("dragleave", () => sec.classList.remove("drag-over"));
+    sec.addEventListener("drop", (e) => {
+      if (!draggedSec || draggedSec === sec) return;
+      e.preventDefault();
+      sec.classList.remove("drag-over");
+      const rect = sec.getBoundingClientRect();
+      const after = e.clientY > rect.top + rect.height / 2;
+      if (after) sec.after(draggedSec);
+      else sec.before(draggedSec);
+      saveOrder();
+    });
+  });
+
+  $("resetDrawerOrderBtn")?.addEventListener("click", () => {
+    for (const secId of DEFAULT_DRAWER_ORDER) {
+      const el = list.querySelector(`.drawer-section[data-drawer-sec="${secId}"]`);
+      if (el) {
+        el.classList.remove("sec-collapsed");
+        list.appendChild(el);
+      }
+    }
+    collapsedSet.clear();
+    saveCollapsed();
+    saveOrder();
+  });
+}
+initDraggableDrawerSections();
 
 // Bulk Selection, Export, Update & Delete in Gallery (Bots & Personas)
 $("toggleBulkBtn")?.addEventListener("click", () => {

@@ -58,11 +58,13 @@
   - **Safe Bot Updater**: Update missing avatars or full cards from BotBooru / Chub.ai / Web — if full card fetch fails, it safely updates *only the image* while keeping your original bot 100% untouched.
 - **BotBooru Explorer**:
   - Browse via the public BotBooru REST API (optional user login unlocks additional **NSFW/NSFL** tags in the popular tag picker), **live tag autocomplete** as you type, **color-coded tags by BotBooru category** clearly separated from free-text search, clickable tags on cards & modals, `12 / 24 / 48` or **Unlimited (Infinite Scroll)** pagination, and **1-click "Use as Persona"** (extracts only the character's essential description/personality, tags & photo into a clean Persona).
-- **Chat Controls, Clickable Avatars & Android Support**:
-  - Delete a single reply or delete a message + everything after it directly in chat; one-click Persona deletion in Persona Studio.
+- **Chat Controls, Modular Drag-and-Drop Panel, Avatars & Android Support**:
+  - **Bulk Chat Cleanup ("My Chats")**: select multiple bots' conversations to either **Delete All** or **Delete Branches Only (Reset Chat 1)** leaving only a fresh initial greeting.
+  - **Modular Chat Panel**: every settings category in the chat drawer can be **collapsed/expanded** and **freely reordered via drag-and-drop** (saved automatically).
+  - **Fine-Grained Message Controls**: delete a single reply or delete a message + everything after it directly in chat; branch/fork any message into a new timeline.
   - **Clickable Full-Size Avatar Lightbox**: click any Bot or Persona profile picture in chat to view/download the full image.
   - **Custom Chat Avatar Aspect Ratios & Size Sliders**: configure Bot and Persona avatar framing in chat (`Default circle`, `1:1`, `3:4`, `2:3`, `6:9`, `9:16`, `16:9`, or `Original`), resize avatars smoothly (`28px–140px`) with a **linked or independent Bot/Persona size slider**, and toggle Persona avatar visibility.
-  - **Android & Mobile Friendly**: responsive touch-friendly card buttons, stacked mobile modals, and bottom navigation bar over LAN/QR Code.
+  - **Android & Mobile Friendly**: responsive touch-friendly card buttons, stacked mobile modals, and 6-tab bottom navigation bar over LAN/QR Code.
 - **6 Migration Layout Presets & Full Personalization**:
   - Default sleek **Local Tavern** left-sidebar layout with neutral monochrome palette (Black / Dark Gray / Light Gray).
   - Switch in 1 click to familiar migration layouts: **Local Tavern Default**, **Character.AI Style**, **Chub.ai / Venus**, **SillyTavern Classic**, **JanitorAI / Agnai**, and **Local Tavern Gold**.

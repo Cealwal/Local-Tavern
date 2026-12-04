@@ -1018,3 +1018,120 @@ body.persona-av-auto .msg.user .avatar img { height: auto; max-height: calc(var(
   color: var(--btn-primary-text);
   border-color: var(--accent);
 }
+
+/* === COLLAPSIBLE & DRAGGABLE CHAT DRAWER SECTIONS === */
+.drawer-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+}
+.drawer-sec-head-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.drawer-drag-handle {
+  cursor: grab;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 0 3px;
+  line-height: 1;
+}
+.drawer-drag-handle:active { cursor: grabbing; }
+.drawer-sec-chevron {
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 0.15s;
+}
+.drawer-sec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+.drawer-section.sec-collapsed .drawer-sec-body {
+  display: none;
+}
+.drawer-section.sec-collapsed .drawer-sec-chevron {
+  transform: rotate(-90deg);
+}
+.drawer-section.dragging {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: var(--accent);
+}
+.drawer-section.drag-over {
+  border-color: var(--accent-light);
+  box-shadow: 0 -2px 0 0 var(--accent);
+}
+
+/* === CHATS HUB BULK BAR === */
+.chats-bulk-bar {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  font-size: 11.5px;
+}
+.chats-bulk-bar.open {
+  display: flex;
+}
+
+/* === PROJECT GITHUB FOOTER & BOTBOORU SITE BAR === */
+.project-footer-bar {
+  margin-top: 26px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.project-footer-bar a {
+  color: var(--accent-light);
+  text-decoration: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.project-footer-bar a:hover {
+  text-decoration: underline;
+  color: var(--text);
+}
+.booru-site-bar {
+  margin-bottom: 12px;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.booru-site-bar a {
+  color: var(--accent-light);
+  text-decoration: none;
+  font-weight: 600;
+}
+.booru-site-bar a:hover {
+  text-decoration: underline;
+  color: var(--text);
+}
