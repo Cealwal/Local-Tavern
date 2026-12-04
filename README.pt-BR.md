@@ -45,18 +45,19 @@ O **Local Tavern** é uma aplicação web local em Node.js (zero dependências e
   2. *Estado Atual do Mundo* (local, roupas, ferimentos, missões, relacionamentos)
   3. *Fatos Permanentes / Cânone* (marcos irreversíveis da história)
   4. *Capítulos Episódicos + Busca BM25* (resume automaticamente a cada 25 mensagens e resgata os capítulos passados mais relevantes)
-- **Ilustração de Cena no SwarmUI &amp; Agente de Imagem**:
-  - Agente de Imagem dedicado que converte o momento exato da cena em tags fiéis de Danbooru/Rule34.
+- **Ilustração de Cena no SwarmUI &amp; Interpretador IMG**:
+  - **Interpretador IMG** (*IMG Interpreter*) dedicado que converte o momento exato da cena em tags fiéis de Danbooru/Rule34.
   - **Proporção Inteligente**: Escolha **"IA Decide (Automático)"**, proporções prontas (`2:3`, `1:1`, `3:2`, `16:9`, `9:16`) ou **Personalizado**, combinando com **Tamanhos Base** (`512`, `768`, `1024`, `1280`, `1536` px).
   - **Até 5 LoRAs Dinâmicos**: 2 espaços sempre abertos + botão `+ ADD LoRA` para adicionar até 5 LoRAs simultâneos com controle individual de peso.
   - **Modal Interativo na Imagem**: A imagem aparece limpa no chat — clique em qualquer imagem gerada para ver e editar livremente o prompt, negativo, modelo, LoRAs, resolução, steps e CFG, e regerar na hora.
   - **Dicionário de Tags Starter (MIT)** incluso + detecção automática de `danbooru.csv` / `rule34.csv` do SwarmUI + importador de CSV personalizado.
-- **Bot Studio &amp; Persona Studio (V2/V3 + Gerador IA)**:
+- **Studio &amp; Galeria Unificados (Bots + Personas com Tags)**:
+  - Aba única **Studio** com alternância instantânea entre **Bot Studio (V2/V3)** e **Persona Studio**, e separação **Bots / Personas** na **Galeria** com filtro de tags para ambos.
   - Importa e exporta Character Cards `.PNG` (chunks V2 `chara` e V3 `ccv3`) e `.JSON` com Lorebooks, Saudações Alternativas, Depth Prompt e Regex Scripts da comunidade.
-  - Gera personagens e personas **Originais** ou **Já Existentes** (com pesquisa automática na Wikipedia/Fandom + imagens de referência + avatar no SwarmUI).
+  - Gera personagens e personas **Originais** ou **Já Existentes** (com tags, pesquisa automática na Wikipedia/Fandom + imagens de referência + avatar no SwarmUI).
   - **Bot Updater Seguro**: Atualiza imagem ou ficha inteira buscando no BotBooru / Chub.ai / Web — se a atualização completa falhar, atualiza *apenas a imagem* mantendo seu bot original 100% intacto.
 - **BotBooru Explorer**:
-  - Integração com a API oficial do BotBooru (login opcional libera tags **NSFW/NSFL** adicionais no seletor de tags mais usadas), **autopreenchimento ao vivo** das tags conforme você digita, **tags coloridas por categoria do BotBooru** separadas visualmente da busca por texto livre, tags clicáveis nos cards/detalhes, `12 / 24 / 48` ou **Sem limite / Scroll Infinito**, e botão **"👤 Usar como Persona"** (importa apenas os dados essenciais + foto do bot como uma Persona).
+  - Integração com a API oficial do BotBooru (login opcional libera tags **NSFW/NSFL** adicionais no seletor de tags mais usadas), **autopreenchimento ao vivo** das tags conforme você digita, **tags coloridas por categoria do BotBooru** separadas visualmente da busca por texto livre, tags clicáveis nos cards/detalhes, `12 / 24 / 48` ou **Sem limite / Scroll Infinito**, e botão **"👤 Usar como Persona"** (importa apenas os dados essenciais, tags e foto do bot como uma Persona).
 - **Controles de Chat, Avatares Customizáveis & Suporte Android**:
   - Apague um reply específico ou apague uma mensagem + tudo após ela direto no chat; lista visual para apagar Personas em 1 clique.
   - **Lightbox de Foto Completa**: clique na foto de perfil do Bot ou da Persona no chat para abrir/baixar a imagem completa.

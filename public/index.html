@@ -7,7 +7,7 @@
   <title>Local Tavern — Central AI Hub</title>
   <link rel="icon" type="image/jpeg" href="/assets/logo-minimal.jpg" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/styles.css?v=1.0.6" />
+  <link rel="stylesheet" href="/styles.css?v=1.0.7" />
 </head>
 <body class="layout-local-tavern">
   <!-- SPLASH SCREEN (MINIMALIST LOCAL TAVERN LOGO) -->
@@ -29,9 +29,8 @@
       <nav class="nav-tabs">
         <button class="nav-btn active" data-view="gallery" data-i18n="nav.gallery">Galeria</button>
         <button class="nav-btn" data-view="chat" data-i18n="nav.chat">Chat</button>
-        <button class="nav-btn" data-view="bot-studio" data-i18n="nav.studio">Criar Bot</button>
-        <button class="nav-btn" data-view="persona-studio" data-i18n="nav.personas">Personas</button>
-        <button class="nav-btn" data-view="image-agent">Agente Img</button>
+        <button class="nav-btn" data-view="studio" data-i18n="nav.studio">Studio</button>
+        <button class="nav-btn" data-view="image-agent" data-i18n="nav.img_interpreter">Interpretador IMG</button>
         <button class="nav-btn" data-view="botbooru" data-i18n="nav.booru">BotBooru</button>
         <button class="nav-btn" data-view="settings" data-i18n="nav.settings">⚙ Config</button>
       </nav>
@@ -65,12 +64,18 @@
         </div>
 
         <div class="page-header">
-          <input type="text" id="gallerySearch" class="search-input" placeholder="Buscar personagem, criador ou tag..." />
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;">
+            <div class="sub-tabs-bar" id="galleryModeTabs">
+              <button type="button" class="btn btn-sm active" data-gallery-tab="bots" id="galTabBotsBtn">🤖 Bots</button>
+              <button type="button" class="btn btn-sm" data-gallery-tab="personas" id="galTabPersonasBtn">👤 Personas</button>
+            </div>
+            <input type="text" id="gallerySearch" class="search-input" placeholder="Buscar personagem, persona, criador ou tag..." />
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="file" id="importFileInput" accept=".png,.json" multiple hidden />
             <button class="btn" id="toggleBulkBtn">☑ Selecionar / Excluir</button>
             <button class="btn" id="importBtn">Importar .PNG/.JSON</button>
-            <button class="btn btn-primary" id="goNewBotBtn">+ Bot Studio</button>
+            <button class="btn btn-primary" id="goNewBotBtn">+ Studio</button>
           </div>
         </div>
 
@@ -271,12 +276,25 @@
       </div>
     </section>
 
-    <!-- 3. BOT STUDIO VIEW (WITH AI CHARACTER GENERATOR) -->
-    <section class="view" id="view-bot-studio">
+    <!-- 3. UNIFIED STUDIO VIEW (BOT STUDIO + PERSONA STUDIO) -->
+    <section class="view" id="view-studio">
       <div class="page-wrap">
+        <div class="page-header" style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div>
+            <h2>✨ Studio (Criar &amp; Editar)</h2>
+            <div style="font-size:12px;color:var(--text-muted);">Alterne entre criação de <strong>Bots (V2/V3)</strong> e <strong>Personas</strong> no mesmo lugar.</div>
+          </div>
+          <div class="sub-tabs-bar" id="studioModeTabs">
+            <button type="button" class="btn active" data-studio-tab="bot">🤖 Bot Studio</button>
+            <button type="button" class="btn" data-studio-tab="persona">👤 Persona Studio</button>
+          </div>
+        </div>
+
+        <!-- STUDIO PANE 1: BOT STUDIO -->
+        <div class="studio-pane active" id="studio-pane-bot">
         <div class="page-header">
           <div>
-            <h2>Bot Studio (V2/V3 &amp; Gerador IA)</h2>
+            <h3>Bot Studio (V2/V3 &amp; Gerador IA)</h3>
             <div style="font-size:12px;color:var(--text-muted);">Crie manualmente ou gere personagens completos + avatar no SwarmUI com a IA.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -375,15 +393,13 @@
             </div>
           </div>
         </div>
-      </div>
-    </section>
+        </div>
 
-    <!-- 4. PERSONA STUDIO VIEW (WITH AI PERSONA GENERATOR) -->
-    <section class="view" id="view-persona-studio">
-      <div class="page-wrap">
+        <!-- STUDIO PANE 2: PERSONA STUDIO -->
+        <div class="studio-pane" id="studio-pane-persona">
         <div class="page-header">
           <div>
-            <h2>Persona Studio &amp; Gerador IA</h2>
+            <h3>Persona Studio &amp; Gerador IA</h3>
             <div style="font-size:12px;color:var(--text-muted);">Crie manualmente ou gere personas (próprias ou existentes) com avatar no SwarmUI.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -438,18 +454,20 @@
               <label class="field">Nome da Persona *<input type="text" id="psName" placeholder="Ex: Alex" /></label>
               <label class="field">Título / Papel<input type="text" id="psTitle" placeholder="Ex: Viajante, Piloto..." /></label>
             </div>
+            <label class="field">Tags (vírgula)<input type="text" id="psTags" placeholder="ex: fantasy, male, pilot, original" /></label>
             <label class="field">Descrição da Persona<textarea class="small" id="psDesc" rows="10"></textarea></label>
           </div>
+        </div>
         </div>
       </div>
     </section>
 
-    <!-- 5. IMAGE GENERATOR AGENT TAB -->
+    <!-- 4. IMG INTERPRETER TAB -->
     <section class="view" id="view-image-agent">
       <div class="page-wrap">
         <div class="page-header">
           <div>
-            <h2>Agente Gerador de Imagem (BotBooru + Danbooru + Rule34)</h2>
+            <h2>Interpretador IMG (BotBooru + Danbooru + Rule34)</h2>
             <div style="font-size:12px;color:var(--text-muted);" id="iaTagStats">Carregando dicionários...</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -883,12 +901,11 @@
     </section>
 
     <!-- MOBILE BOTTOM NAVIGATION -->
-    <nav class="mobile-bottom-nav" style="grid-template-columns:repeat(7,1fr);" aria-label="Navegação Mobile">
-      <button class="mob-nav-btn active" data-view="gallery"><span class="mob-nav-pill">🏠</span><span>Bots</span></button>
+    <nav class="mobile-bottom-nav" style="grid-template-columns:repeat(6,1fr);" aria-label="Navegação Mobile">
+      <button class="mob-nav-btn active" data-view="gallery"><span class="mob-nav-pill">🏠</span><span>Galeria</span></button>
       <button class="mob-nav-btn" data-view="chat"><span class="mob-nav-pill">💬</span><span>Chat</span></button>
-      <button class="mob-nav-btn" data-view="bot-studio"><span class="mob-nav-pill">✨</span><span>Bot</span></button>
-      <button class="mob-nav-btn" data-view="persona-studio"><span class="mob-nav-pill">👤</span><span>Persona</span></button>
-      <button class="mob-nav-btn" data-view="image-agent"><span class="mob-nav-pill">🎨</span><span>Img</span></button>
+      <button class="mob-nav-btn" data-view="studio"><span class="mob-nav-pill">✨</span><span>Studio</span></button>
+      <button class="mob-nav-btn" data-view="image-agent"><span class="mob-nav-pill">🎨</span><span>IMG</span></button>
       <button class="mob-nav-btn" data-view="botbooru"><span class="mob-nav-pill">🔎</span><span>Booru</span></button>
       <button class="mob-nav-btn" data-view="settings"><span class="mob-nav-pill">⚙</span><span>Config</span></button>
     </nav>
@@ -991,7 +1008,7 @@
     </div>
   </div>
 
-  <script src="/i18n.js?v=1.0.6"></script>
-  <script src="/app.js?v=1.0.6"></script>
+  <script src="/i18n.js?v=1.0.7"></script>
+  <script src="/app.js?v=1.0.7"></script>
 </body>
 </html>

@@ -1330,6 +1330,7 @@ const server = http.createServer(async (req, res) => {
         name: String(body.name || "User").trim(),
         title: body.title ? String(body.title).trim() : "",
         description: String(body.description || ""),
+        tags: Array.isArray(body.tags) ? body.tags.map((t) => String(t).trim()).filter(Boolean) : [],
         avatar,
         createdAt: body.createdAt || Date.now(),
       };
@@ -1491,6 +1492,9 @@ const server = http.createServer(async (req, res) => {
 
       const name = String(post.meta_name || post.character_name || `Persona #${postId}`).trim();
       const title = String(post.tagline || "").trim().slice(0, 100);
+      const tagNames = Array.isArray(post.tags)
+        ? post.tags.map((t) => (typeof t === "string" ? t : t.name)).filter(Boolean)
+        : [];
       const descParts = [];
       if (post.description?.trim()) descParts.push(post.description.trim());
       if (post.personality?.trim()) descParts.push(`Personalidade:\n${post.personality.trim()}`);
@@ -1501,6 +1505,7 @@ const server = http.createServer(async (req, res) => {
         name,
         title,
         description,
+        tags: tagNames,
         avatar,
         createdAt: Date.now(),
       };
@@ -2089,7 +2094,7 @@ const server = http.createServer(async (req, res) => {
 
       const sysPrompt = isPersona
         ? "Você é um criador especialista em Personas de Roleplay. Gere APENAS um JSON válido com:\n" +
-          '{ "name": "Nome", "title": "Título/Papel curto", "description": "Descrição detalhada de aparência física, roupas, personalidade e histórico (2-3 parágrafos)", "avatarPrompt": "Prompt em inglês estilo Danbooru/Illustrious retratando fielmente a aparência e roupas desta persona (1girl ou 1boy, cabelo, olhos, roupas, expressão, iluminação)" }\n' +
+          '{ "name": "Nome", "title": "Título/Papel curto", "tags": ["tag1", "tag2", "tag3"], "description": "Descrição detalhada de aparência física, roupas, personalidade e histórico (2-3 parágrafos)", "avatarPrompt": "Prompt em inglês estilo Danbooru/Illustrious retratando fielmente a aparência e roupas desta persona (1girl ou 1boy, cabelo, olhos, roupas, expressão, iluminação)" }\n' +
           "Sem markdown, sem <think>, sem censura. Responda no mesmo idioma do pedido do usuário (exceto avatarPrompt, sempre em inglês)."
         : "Você é um criador especialista em Character Cards SillyTavern V2/V3 & Character Tavern. Gere APENAS um JSON válido com:\n" +
           '{\n' +

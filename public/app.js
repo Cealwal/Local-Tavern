@@ -25,6 +25,8 @@ const state = {
   psAiMode: "original",
   psAiResearch: null,
   expandedHubBotId: null,
+  galleryMode: "bots",
+  studioTab: "bot",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -94,13 +96,30 @@ function renderMarkdown(raw) {
   return html.replace(/\n/g, "<br>");
 }
 
+function switchStudioTab(tab = "bot") {
+  state.studioTab = tab === "persona" ? "persona" : "bot";
+  $("studioModeTabs")?.querySelectorAll("[data-studio-tab]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.studioTab === state.studioTab);
+  });
+  $("studio-pane-bot")?.classList.toggle("active", state.studioTab === "bot");
+  $("studio-pane-persona")?.classList.toggle("active", state.studioTab === "persona");
+}
+
 function switchView(name) {
+  let target = name;
+  if (name === "bot-studio") {
+    target = "studio";
+    switchStudioTab("bot");
+  } else if (name === "persona-studio") {
+    target = "studio";
+    switchStudioTab("persona");
+  }
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".nav-btn, .mob-nav-btn").forEach((b) => b.classList.remove("active"));
-  $(`view-${name}`)?.classList.add("active");
-  document.querySelectorAll(`.nav-btn[data-view="${name}"], .mob-nav-btn[data-view="${name}"]`).forEach((b) => b.classList.add("active"));
-  if ($("toggleDrawerBtn")) $("toggleDrawerBtn").style.display = name === "chat" ? "inline-flex" : "none";
-  if (name === "chat") refreshChatsHub();
+  $(`view-${target}`)?.classList.add("active");
+  document.querySelectorAll(`.nav-btn[data-view="${target}"], .mob-nav-btn[data-view="${target}"]`).forEach((b) => b.classList.add("active"));
+  if ($("toggleDrawerBtn")) $("toggleDrawerBtn").style.display = target === "chat" ? "inline-flex" : "none";
+  if (target === "chat") refreshChatsHub();
 }
 
 // === BRANCHES & PERSISTENCE ===
@@ -233,12 +252,33 @@ function getFilteredCharacters() {
   });
 }
 
+function getFilteredPersonas() {
+  const q = $("gallerySearch").value.trim().toLowerCase();
+  return state.personas.filter((p) => {
+    const matchText =
+      !q ||
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.title || "").toLowerCase().includes(q) ||
+      (p.description || "").toLowerCase().includes(q) ||
+      (p.tags || []).some((t) => t.toLowerCase().includes(q));
+    if (!matchText) return false;
+    if (state.selectedTagFilters.size > 0) {
+      const pTags = new Set((p.tags || []).map((t) => t.toLowerCase()));
+      for (const reqTag of state.selectedTagFilters) {
+        if (!pTags.has(reqTag)) return false;
+      }
+    }
+    return true;
+  });
+}
+
 function renderTagFilters() {
   const bar = $("tagFilterBar");
   if (!bar) return;
+  const sourceList = state.galleryMode === "personas" ? state.personas : state.characters;
   const counts = new Map();
-  for (const c of state.characters) {
-    for (const t of c.tags || []) {
+  for (const item of sourceList) {
+    for (const t of item.tags || []) {
       const key = String(t).trim().toLowerCase();
       if (key) counts.set(key, (counts.get(key) || 0) + 1);
     }
@@ -250,7 +290,7 @@ function renderTagFilters() {
   }
   bar.style.display = "flex";
   bar.innerHTML =
-    `<span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Tags:</span>` +
+    `<span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Tags (${state.galleryMode === "personas" ? "Personas" : "Bots"}):</span>` +
     sorted
       .map(
         ([tag, cnt]) =>
@@ -282,8 +322,93 @@ function updateBulkBarUI() {
 }
 
 function renderGallery() {
+  if ($("galTabBotsBtn")) $("galTabBotsBtn").textContent = `🤖 Bots (${state.characters.length})`;
+  if ($("galTabPersonasBtn")) $("galTabPersonasBtn").textContent = `👤 Personas (${state.personas.length})`;
+  const isPersonas = state.galleryMode === "personas";
+  if ($("toggleBulkBtn")) $("toggleBulkBtn").style.display = isPersonas ? "none" : "inline-flex";
+  if ($("bulkBar") && isPersonas) $("bulkBar").classList.remove("open");
+
   renderTagFilters();
   const grid = $("cardsGrid");
+
+  if (isPersonas) {
+    const filteredP = getFilteredPersonas();
+    if (filteredP.length === 0) {
+      grid.innerHTML = `<div style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:40px;">Nenhuma persona encontrada com esses filtros. Crie no Studio (Persona) ou importe um bot como Persona no BotBooru!</div>`;
+      return;
+    }
+    const activePersonaId = $("personaSelect")?.value || "";
+    grid.innerHTML = filteredP
+      .map((p) => {
+        const isActive = activePersonaId === p.id;
+        return `
+        <div class="char-card ${isActive ? "selected" : ""}">
+          <button type="button" class="card-del-icon" title="Excluir persona" data-del-persona="${p.id}" data-del-pname="${escapeHtml(p.name)}">🗑</button>
+          <div class="char-thumb" data-edit-persona="${p.id}">
+            ${p.avatar ? `<img src="/persona-avatars/${p.avatar}" alt="${escapeHtml(p.name)}" />` : `<div class="char-initial">${escapeHtml((p.name || "?")[0].toUpperCase())}</div>`}
+          </div>
+          <div class="char-body">
+            <div class="char-name" data-edit-persona="${p.id}">${escapeHtml(p.name)} ${isActive ? '<span style="font-size:10px;color:var(--ok);">● Ativa</span>' : ""}</div>
+            ${p.title ? `<div style="font-size:11px;color:var(--accent-light);font-weight:600;">${escapeHtml(p.title)}</div>` : ""}
+            <div class="char-desc">${escapeHtml(p.description || "Sem descrição.")}</div>
+            <div class="char-tags">
+              ${(p.tags || []).slice(0, 5).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
+            </div>
+            <div class="card-footer">
+              <button class="btn btn-sm btn-primary" data-use-persona="${p.id}">${isActive ? "✓ Ativa no Chat" : "Usar no Chat"}</button>
+              <button class="btn btn-sm" data-edit-persona="${p.id}">Studio</button>
+              <button class="btn btn-sm" data-exp-persona="${p.id}">JSON</button>
+            </div>
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    grid.querySelectorAll("[data-use-persona]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const pid = btn.dataset.usePersona;
+        if ($("personaSelect")) $("personaSelect").value = pid;
+        renderGallery();
+        if (state.activeChar) {
+          renderMessages();
+          switchView("chat");
+        } else {
+          const p = state.personas.find((x) => x.id === pid);
+          alert(`Persona "${p?.name || ""}" ativada! Agora escolha um bot para conversar.`);
+        }
+      })
+    );
+    grid.querySelectorAll("[data-edit-persona]").forEach((el) =>
+      el.addEventListener("click", () => {
+        loadPersonaIntoStudio(el.dataset.editPersona);
+        switchView("persona-studio");
+      })
+    );
+    grid.querySelectorAll("[data-exp-persona]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const p = state.personas.find((x) => x.id === btn.dataset.expPersona);
+        if (!p) return;
+        const blob = new Blob([JSON.stringify(p, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${p.name}.json`;
+        a.click();
+      })
+    );
+    grid.querySelectorAll("[data-del-persona]").forEach((btn) =>
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.delPersona;
+        const name = btn.dataset.delPname;
+        if (!confirm(`Excluir a persona "${name}" permanentemente?`)) return;
+        await fetch(`/api/personas/${encodeURIComponent(id)}`, { method: "DELETE" });
+        if (state.personaStudioId === id) clearPersonaStudio();
+        await refreshData();
+      })
+    );
+    return;
+  }
+
   const filtered = getFilteredCharacters();
   updateBulkBarUI();
 
@@ -1516,6 +1641,7 @@ function clearPersonaStudio() {
   $("psLoadSelect").value = "";
   $("psName").value = "";
   $("psTitle").value = "";
+  if ($("psTags")) $("psTags").value = "";
   $("psDesc").value = "";
   $("psAvatarBox").innerHTML = `<span style="color:var(--text-muted);font-size:13px;text-align:center;padding:12px;">Avatar da Persona<br/>(opcional)</span>`;
   $("personaTokenCount").textContent = "~0 tokens";
@@ -1529,6 +1655,7 @@ function loadPersonaIntoStudio(id) {
   $("psLoadSelect").value = p.id;
   $("psName").value = p.name || "";
   $("psTitle").value = p.title || "";
+  if ($("psTags")) $("psTags").value = (p.tags || []).join(", ");
   $("psDesc").value = p.description || "";
   $("psAvatarBox").innerHTML = p.avatar
     ? `<img src="/persona-avatars/${p.avatar}" />`
@@ -1717,7 +1844,28 @@ async function refreshData() {
 
 // === EVENT BINDINGS ===
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
-$("goNewBotBtn").addEventListener("click", () => { clearBotStudio(); switchView("bot-studio"); });
+$("studioModeTabs")?.querySelectorAll("[data-studio-tab]").forEach((b) =>
+  b.addEventListener("click", () => switchStudioTab(b.dataset.studioTab))
+);
+$("galleryModeTabs")?.querySelectorAll("[data-gallery-tab]").forEach((b) =>
+  b.addEventListener("click", () => {
+    state.galleryMode = b.dataset.galleryTab;
+    state.selectedTagFilters.clear();
+    $("galleryModeTabs").querySelectorAll("[data-gallery-tab]").forEach((x) =>
+      x.classList.toggle("active", x.dataset.galleryTab === state.galleryMode)
+    );
+    renderGallery();
+  })
+);
+$("goNewBotBtn").addEventListener("click", () => {
+  if (state.galleryMode === "personas") {
+    clearPersonaStudio();
+    switchView("persona-studio");
+  } else {
+    clearBotStudio();
+    switchView("bot-studio");
+  }
+});
 $("gallerySearch").addEventListener("input", renderGallery);
 
 // Chat events
@@ -1902,6 +2050,7 @@ $("psSaveBtn").addEventListener("click", async () => {
       id: state.personaStudioId || undefined,
       name,
       title: $("psTitle").value.trim(),
+      tags: ($("psTags")?.value || "").split(",").map((s) => s.trim()).filter(Boolean),
       description: $("psDesc").value,
       avatar: existing?.avatar,
       avatarBase64: state.personaAvatarBase64 || undefined,
@@ -3128,6 +3277,7 @@ $("psAiGenerateBtn")?.addEventListener("click", async () => {
     clearPersonaStudio();
     $("psName").value = g.name || $("psAiName").value.trim() || "Nova Persona";
     $("psTitle").value = g.title || "";
+    if ($("psTags")) $("psTags").value = Array.isArray(g.tags) ? g.tags.join(", ") : "";
     $("psDesc").value = g.description || "";
     $("personaTokenCount").textContent = `~${approxTokens($("psName").value + $("psTitle").value + $("psDesc").value)} tokens`;
     if (data.avatarBase64) {

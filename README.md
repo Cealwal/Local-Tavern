@@ -45,18 +45,19 @@
   2. *Live World State* (location, outfits, injuries, active quests, relationships)
   3. *Permanent Core Facts / Canon* (irreversible milestones)
   4. *Episodic Chapters + BM25 Retrieval* (automatically summarizes every 25 messages and retrieves the most relevant past chapters)
-- **SwarmUI Scene Illustration & Image Agent**:
-  - Dedicated Image Agent extracts faithful Danbooru/Rule34 visual prompts from the exact current RP moment.
+- **SwarmUI Scene Illustration & IMG Interpreter**:
+  - Dedicated **IMG Interpreter** (*Interpretador IMG*) extracts faithful Danbooru/Rule34 visual prompts from the exact current RP moment.
   - **Smart Aspect Ratio**: Choose **"AI Decides (Auto)"**, standard ratios (`2:3`, `1:1`, `3:2`, `16:9`, `9:16`), or **Custom**, paired with **Base Sizes** (`512`, `768`, `1024`, `1280`, `1536` px).
   - **Up to 5 Dynamic LoRAs**: 2 slots always open + `+ ADD LoRA` button up to 5 concurrent LoRAs with individual weights.
   - **Click-to-Inspect & Edit Modal**: Clean images in chat — click any generated image to view/edit its prompt, negative prompt, model, LoRAs, resolution, steps, and CFG, and regenerate directly in place.
   - **Built-in MIT Starter Tag Dictionary** + auto-detection of local SwarmUI `danbooru.csv` / `rule34.csv` + one-click custom CSV tag importer.
-- **Bot Studio & Persona Studio (V2/V3 + AI Generator)**:
+- **Unified Studio & Gallery (Bots + Personas with Tags)**:
+  - Single **Studio** tab with instant toggle between **Bot Studio (V2/V3)** and **Persona Studio**, and matching **Bots / Personas** switcher in the **Gallery** with tag filtering for both.
   - Import/export standard SillyTavern `.PNG` (V2 `chara` & V3 `ccv3` chunks) and `.JSON` cards with Lorebooks, Alternate Greetings, Depth Prompts, and Community Regex Scripts.
-  - Generate **Original** or **Existing** (Wiki/Fandom + Reference Images) characters & personas with automatic SwarmUI avatars.
+  - Generate **Original** or **Existing** (Wiki/Fandom + Reference Images) characters & personas (with tags) and automatic SwarmUI avatars.
   - **Safe Bot Updater**: Update missing avatars or full cards from BotBooru / Chub.ai / Web — if full card fetch fails, it safely updates *only the image* while keeping your original bot 100% untouched.
 - **BotBooru Explorer**:
-  - Browse via the public BotBooru REST API (optional user login unlocks additional **NSFW/NSFL** tags in the popular tag picker), **live tag autocomplete** as you type, **color-coded tags by BotBooru category** clearly separated from free-text search, clickable tags on cards & modals, `12 / 24 / 48` or **Unlimited (Infinite Scroll)** pagination, and **1-click "Use as Persona"** (extracts only the character's essential description/personality + photo into a clean Persona).
+  - Browse via the public BotBooru REST API (optional user login unlocks additional **NSFW/NSFL** tags in the popular tag picker), **live tag autocomplete** as you type, **color-coded tags by BotBooru category** clearly separated from free-text search, clickable tags on cards & modals, `12 / 24 / 48` or **Unlimited (Infinite Scroll)** pagination, and **1-click "Use as Persona"** (extracts only the character's essential description/personality, tags & photo into a clean Persona).
 - **Chat Controls, Clickable Avatars & Android Support**:
   - Delete a single reply or delete a message + everything after it directly in chat; one-click Persona deletion in Persona Studio.
   - **Clickable Full-Size Avatar Lightbox**: click any Bot or Persona profile picture in chat to view/download the full image.

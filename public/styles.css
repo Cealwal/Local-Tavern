@@ -997,3 +997,24 @@ body.persona-av-auto .msg.user .avatar img { height: auto; max-height: calc(var(
   border-color: rgba(236, 72, 153, 0.45);
   color: #f9a8d4;
 }
+
+/* === UNIFIED STUDIO & GALLERY SUB-TABS === */
+.studio-pane { display: none; }
+.studio-pane.active { display: block; }
+.sub-tabs-bar {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.sub-tabs-bar .btn {
+  border-color: transparent;
+  background: transparent;
+}
+.sub-tabs-bar .btn.active {
+  background: var(--accent);
+  color: var(--btn-primary-text);
+  border-color: var(--accent);
+}

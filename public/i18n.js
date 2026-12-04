@@ -4,8 +4,8 @@
     "pt-BR": {
       "nav.gallery": "Galeria",
       "nav.chat": "Chat",
-      "nav.studio": "Criar Bot",
-      "nav.personas": "Personas",
+      "nav.studio": "Studio",
+      "nav.img_interpreter": "Interpretador IMG",
       "nav.booru": "BotBooru",
       "nav.settings": "Configurações",
       "nav.panel": "Painel",
@@ -69,8 +69,8 @@
     "en-US": {
       "nav.gallery": "Gallery",
       "nav.chat": "Chat",
-      "nav.studio": "Bot Studio",
-      "nav.personas": "Personas",
+      "nav.studio": "Studio",
+      "nav.img_interpreter": "IMG Interpreter",
       "nav.booru": "BotBooru",
       "nav.settings": "Settings",
       "nav.panel": "Panel",
