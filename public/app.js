@@ -756,6 +756,7 @@ async function openCharacter(id, targetBranchId = null) {
   updateMemoryUI();
   renderMessages();
   switchView("chat");
+  autoTranslateGreetingIfEnabled(activeBranch(), char);
 }
 
 function openAvatarLightbox(src, title = "Avatar") {
@@ -1297,22 +1298,39 @@ async function illustrateSceneFaithfully(recentSlice = null) {
   renderMessages();
 }
 
-// === BIDIRECTIONAL LOCAL RP AUTO-TRANSLATOR ===
+// === BIDIRECTIONAL LOCAL RP AUTO-TRANSLATOR (PT-BR <-> EN-US, DISABLED BY DEFAULT) ===
 function detectBotLanguage(char) {
   const sample = `${char?.first_mes || ""} ${char?.description || ""} ${char?.scenario || ""}`.slice(0, 2000);
   if (!sample.trim()) return "en-US";
   const ptHits = (sample.match(/\b(você|voce|está|esta|não|nao|com|para|uma|olhos|cabelo|sorri|disse|então|entao|aqui|agora|como|seu|sua|ele|ela|meu|minha|por|mas)\b/gi) || []).length;
   const enHits = (sample.match(/\b(the|and|with|you|your|her|his|she|he|that|this|from|smiles|looks|into|eyes|hair|says|around|through|was|were|are|have)\b/gi) || []).length;
-  const esHits = (sample.match(/\b(está|pero|como|para|una|ojos|cabello|sonríe|dijo|entonces|aquí|ahora|tú|ella|con|por|los|las)\b/gi) || []).length;
-  if (ptHits >= enHits && ptHits >= esHits && ptHits >= 3) return "pt-BR";
-  if (esHits > enHits && esHits > ptHits && esHits >= 3) return "es";
-  return "en-US";
+  return ptHits >= enHits && ptHits >= 3 ? "pt-BR" : "en-US";
 }
 
 function langCodeToName(code) {
-  if (code === "pt-BR") return "Portuguese (Brazil)";
-  if (code === "es") return "Spanish";
-  return "English";
+  return code === "pt-BR" ? "Portuguese (Brazil)" : "English";
+}
+
+async function autoTranslateGreetingIfEnabled(branch, char) {
+  if (!$("optAutoTranslate")?.checked || !branch || !char) return;
+  const botLang = detectBotLanguage(char);
+  const userLang = $("chatUserLang")?.value || "pt-BR";
+  if (botLang === userLang) return;
+  const first = branch.messages?.[0];
+  if (!first || first.role !== "assistant" || first.originalText) return;
+  const nativeGreeting = first.swipes?.[first.idx] || "";
+  if (!nativeGreeting.trim()) return;
+  try {
+    const translated = await translateViaLocalLlm(nativeGreeting, userLang, botLang);
+    if (translated && translated.trim()) {
+      first.originalText = nativeGreeting;
+      first.llmContent = nativeGreeting;
+      first.showingOriginal = false;
+      first.swipes[first.idx] = translated;
+      saveBranches();
+      renderMessages();
+    }
+  } catch {}
 }
 
 async function translateViaLocalLlm(text, targetLangCode, sourceLangCode = "") {
