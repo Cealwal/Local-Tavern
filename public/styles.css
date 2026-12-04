@@ -23,6 +23,8 @@
   --base-font-size: 14px;
   --chat-max-w: 920px;
   --card-min-w: 220px;
+  --bot-av-size: 44px;
+  --persona-av-size: 44px;
   --font: "Montserrat", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -899,26 +901,28 @@ body.layout-tavern-gold .nav-btn.active {
   background: #090d16;
 }
 
-/* Bot Avatar Aspect Ratios in Chat Messages */
-body.bot-av-1-1 .msg.assistant .avatar { width: 52px; height: 52px; border-radius: 10px; }
-body.bot-av-3-4 .msg.assistant .avatar { width: 52px; height: 69px; border-radius: 10px; }
-body.bot-av-2-3 .msg.assistant .avatar { width: 50px; height: 75px; border-radius: 10px; }
-body.bot-av-6-9 .msg.assistant .avatar { width: 48px; height: 72px; border-radius: 10px; }
-body.bot-av-9-16 .msg.assistant .avatar { width: 46px; height: 82px; border-radius: 10px; }
-body.bot-av-16-9 .msg.assistant .avatar { width: 82px; height: 46px; border-radius: 10px; }
-body.bot-av-auto .msg.assistant .avatar { width: 58px; height: auto; max-height: 94px; border-radius: 10px; }
-body.bot-av-auto .msg.assistant .avatar img { height: auto; max-height: 94px; object-fit: contain; }
+/* Bot Avatar Size & Aspect Ratios in Chat Messages */
+.msg.assistant .avatar { width: var(--bot-av-size); height: var(--bot-av-size); }
+body.bot-av-1-1 .msg.assistant .avatar { width: var(--bot-av-size); height: var(--bot-av-size); border-radius: 10px; }
+body.bot-av-3-4 .msg.assistant .avatar { width: var(--bot-av-size); height: calc(var(--bot-av-size) * 1.333); border-radius: 10px; }
+body.bot-av-2-3 .msg.assistant .avatar { width: var(--bot-av-size); height: calc(var(--bot-av-size) * 1.5); border-radius: 10px; }
+body.bot-av-6-9 .msg.assistant .avatar { width: var(--bot-av-size); height: calc(var(--bot-av-size) * 1.5); border-radius: 10px; }
+body.bot-av-9-16 .msg.assistant .avatar { width: var(--bot-av-size); height: calc(var(--bot-av-size) * 1.778); border-radius: 10px; }
+body.bot-av-16-9 .msg.assistant .avatar { width: calc(var(--bot-av-size) * 1.55); height: calc(var(--bot-av-size) * 0.872); border-radius: 10px; }
+body.bot-av-auto .msg.assistant .avatar { width: var(--bot-av-size); height: auto; max-height: calc(var(--bot-av-size) * 1.85); border-radius: 10px; }
+body.bot-av-auto .msg.assistant .avatar img { height: auto; max-height: calc(var(--bot-av-size) * 1.85); object-fit: contain; }
 
-/* Persona Avatar Aspect Ratios & Visibility in Chat Messages */
+/* Persona Avatar Size, Aspect Ratios & Visibility in Chat Messages */
+.msg.user .avatar { width: var(--persona-av-size); height: var(--persona-av-size); }
 body.hide-persona-avatar .msg.user .avatar { display: none !important; }
-body.persona-av-1-1 .msg.user .avatar { width: 52px; height: 52px; border-radius: 10px; }
-body.persona-av-3-4 .msg.user .avatar { width: 52px; height: 69px; border-radius: 10px; }
-body.persona-av-2-3 .msg.user .avatar { width: 50px; height: 75px; border-radius: 10px; }
-body.persona-av-6-9 .msg.user .avatar { width: 48px; height: 72px; border-radius: 10px; }
-body.persona-av-9-16 .msg.user .avatar { width: 46px; height: 82px; border-radius: 10px; }
-body.persona-av-16-9 .msg.user .avatar { width: 82px; height: 46px; border-radius: 10px; }
-body.persona-av-auto .msg.user .avatar { width: 58px; height: auto; max-height: 94px; border-radius: 10px; }
-body.persona-av-auto .msg.user .avatar img { height: auto; max-height: 94px; object-fit: contain; }
+body.persona-av-1-1 .msg.user .avatar { width: var(--persona-av-size); height: var(--persona-av-size); border-radius: 10px; }
+body.persona-av-3-4 .msg.user .avatar { width: var(--persona-av-size); height: calc(var(--persona-av-size) * 1.333); border-radius: 10px; }
+body.persona-av-2-3 .msg.user .avatar { width: var(--persona-av-size); height: calc(var(--persona-av-size) * 1.5); border-radius: 10px; }
+body.persona-av-6-9 .msg.user .avatar { width: var(--persona-av-size); height: calc(var(--persona-av-size) * 1.5); border-radius: 10px; }
+body.persona-av-9-16 .msg.user .avatar { width: var(--persona-av-size); height: calc(var(--persona-av-size) * 1.778); border-radius: 10px; }
+body.persona-av-16-9 .msg.user .avatar { width: calc(var(--persona-av-size) * 1.55); height: calc(var(--persona-av-size) * 0.872); border-radius: 10px; }
+body.persona-av-auto .msg.user .avatar { width: var(--persona-av-size); height: auto; max-height: calc(var(--persona-av-size) * 1.85); border-radius: 10px; }
+body.persona-av-auto .msg.user .avatar img { height: auto; max-height: calc(var(--persona-av-size) * 1.85); object-fit: contain; }
 
 /* === BOTBOORU AUTOCOMPLETE & COLOR-CODED TAG CATEGORIES === */
 .booru-search-wrap {

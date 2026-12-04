@@ -3454,6 +3454,9 @@ const DEFAULT_UI_PREFS = {
   botAvatarRatio: "default",
   personaAvatarRatio: "same",
   showPersonaAvatar: true,
+  botAvatarSize: 44,
+  personaAvatarSize: 44,
+  linkAvatarSize: true,
 };
 
 const ALL_LAYOUT_CLASSES = [
@@ -3514,6 +3517,12 @@ function applyUiPrefs(raw) {
   if (personaSlug !== "default") document.body.classList.add(`persona-av-${personaSlug}`);
   document.body.classList.toggle("hide-persona-avatar", p.showPersonaAvatar === false);
 
+  const botSize = Math.max(28, Math.min(140, Number(p.botAvatarSize || 44)));
+  const linked = p.linkAvatarSize !== false;
+  const personaSize = linked ? botSize : Math.max(28, Math.min(140, Number(p.personaAvatarSize || 44)));
+  root.setProperty("--bot-av-size", `${botSize}px`);
+  root.setProperty("--persona-av-size", `${personaSize}px`);
+
   document.body.classList.toggle("chat-panels-swapped", p.panelSide === "left");
   document.body.classList.toggle("nav-bottom-desktop", p.navPos === "bottom");
   document.body.classList.toggle("hide-gallery-hero", !p.showHero);
@@ -3535,11 +3544,17 @@ function applyUiPrefs(raw) {
   if ($("uiBotAvatarRatio")) $("uiBotAvatarRatio").value = p.botAvatarRatio || "default";
   if ($("uiPersonaAvatarRatio")) $("uiPersonaAvatarRatio").value = p.personaAvatarRatio || "same";
   if ($("uiShowPersonaAvatar")) $("uiShowPersonaAvatar").checked = p.showPersonaAvatar !== false;
+  if ($("uiLinkAvatarSize")) $("uiLinkAvatarSize").checked = linked;
+  if ($("uiBotAvatarSize")) { $("uiBotAvatarSize").value = String(botSize); $("uiBotAvatarSizeVal").textContent = `${botSize}px`; }
+  if ($("uiPersonaAvatarSize")) { $("uiPersonaAvatarSize").value = String(personaSize); $("uiPersonaAvatarSizeVal").textContent = `${personaSize}px`; }
+  if ($("uiPersonaAvatarSizeWrap")) $("uiPersonaAvatarSizeWrap").style.display = linked ? "none" : "flex";
 
   try { localStorage.setItem("lt_ui_prefs", JSON.stringify(p)); } catch {}
 }
 
 function readUiPrefsFromForm() {
+  const linked = $("uiLinkAvatarSize") ? $("uiLinkAvatarSize").checked : true;
+  const botSize = Number($("uiBotAvatarSize")?.value || 44);
   return {
     layout: currentLayoutPreset,
     bg: $("uiBgColor").value,
@@ -3558,6 +3573,9 @@ function readUiPrefsFromForm() {
     botAvatarRatio: $("uiBotAvatarRatio")?.value || "default",
     personaAvatarRatio: $("uiPersonaAvatarRatio")?.value || "same",
     showPersonaAvatar: $("uiShowPersonaAvatar") ? $("uiShowPersonaAvatar").checked : true,
+    botAvatarSize: botSize,
+    personaAvatarSize: linked ? botSize : Number($("uiPersonaAvatarSize")?.value || botSize),
+    linkAvatarSize: linked,
   };
 }
 
@@ -3656,7 +3674,7 @@ $("themePresetsBar")?.querySelectorAll("[data-theme]").forEach((btn) =>
 );
 
 // Live preview on any appearance control change
-["uiBgColor", "uiCardColor", "uiAccentColor", "uiTextColor", "uiFontSize", "uiRadius", "uiChatW", "uiCardSize", "uiPanelSide", "uiNavPos", "uiShowHero", "uiShowGalleryBg", "uiShowSplash", "uiBotAvatarRatio", "uiPersonaAvatarRatio", "uiShowPersonaAvatar"].forEach((id) => {
+["uiBgColor", "uiCardColor", "uiAccentColor", "uiTextColor", "uiFontSize", "uiRadius", "uiChatW", "uiCardSize", "uiPanelSide", "uiNavPos", "uiShowHero", "uiShowGalleryBg", "uiShowSplash", "uiBotAvatarRatio", "uiPersonaAvatarRatio", "uiShowPersonaAvatar", "uiLinkAvatarSize", "uiBotAvatarSize", "uiPersonaAvatarSize"].forEach((id) => {
   $(id)?.addEventListener("input", () => applyUiPrefs(readUiPrefsFromForm()));
   $(id)?.addEventListener("change", () => applyUiPrefs(readUiPrefsFromForm()));
 });
