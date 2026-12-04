@@ -1743,10 +1743,10 @@ const server = http.createServer(async (req, res) => {
               (tagHintBlocks.length ? `${tagHintBlocks.join("\n\n")}\n\n` : "") +
               `[Recent Scene — Focus on the VERY LAST moment]\n${transcript}\n\n` +
               (styleHint ? `[Extra Style Tags]\n${styleHint}\n\n` : "") +
-              `Generate the exact comma-separated Illustrious/Danbooru/R34 tag prompt for this exact moment:`,
+              `Generate a RICH, DETAILED, hyper-faithful comma-separated Illustrious/Danbooru/R34 tag prompt (25 to 45 specific visual tags — do NOT be brief or generic) covering: subject count & gender, exact hair/eyes/body/features from the character sheet, exact current clothing or undress state, exact pose/action/interaction, exact facial expression & gaze, camera angle/framing, and detailed background/props/lighting:`,
           },
         ],
-        Number(activeProfile.maxTokens || 380),
+        Math.max(480, Number(activeProfile.maxTokens || 480)),
         Number(activeProfile.temperature ?? 0.25)
       );
 

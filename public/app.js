@@ -1252,10 +1252,16 @@ async function illustrateSceneFaithfully(recentSlice = null) {
   const b = activeBranch();
   if (!b || !state.activeChar) return;
   const persona = state.personas.find((x) => x.id === $("personaSelect").value) || null;
-  const msgs = (recentSlice || b.messages.slice(-6)).map((m) => ({
-    role: m.role,
-    content: (m.swipes[m.idx] || "").replace(/!\[[^\]]*\]\([^)]+\)/g, ""),
-  }));
+  // Always feed the UNTRANSLATED original/native text (filtering out image-only bubbles) so Danbooru/R34 tag extraction stays 100% faithful!
+  const sourceList = recentSlice || b.messages;
+  const msgs = sourceList
+    .map((m) => {
+      const nativeText = m.llmContent || (m.showingOriginal ? m.swipes[m.idx] : m.originalText) || m.swipes[m.idx] || "";
+      const clean = nativeText.replace(/!\[[^\]]*\]\([^)]+\)/g, "").trim();
+      return { role: m.role, content: clean };
+    })
+    .filter((m) => m.content.length > 0)
+    .slice(-6);
 
   const bot = { role: "assistant", swipes: ["*Gerando imagem da cena no SwarmUI...*"], idx: 0 };
   b.messages.push(bot);
