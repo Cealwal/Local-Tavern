@@ -1733,7 +1733,7 @@ const server = http.createServer(async (req, res) => {
       const rawExtracted = await callLmsCompletion(
         activeProfile.model || model,
         [
-          { role: "system", content: activeProfile.systemPrompt + aspectPromptExtra },
+          { role: "system", content: activeProfile.systemPrompt + aspectPromptExtra + "\nIMPORTANT: Do NOT output lengthy reasoning or thinking. Output the final comma-separated English tags directly." },
           {
             role: "user",
             content:
@@ -1746,7 +1746,7 @@ const server = http.createServer(async (req, res) => {
               `Generate a RICH, DETAILED, hyper-faithful comma-separated Illustrious/Danbooru/R34 tag prompt (25 to 45 specific visual tags — do NOT be brief or generic) covering: subject count & gender, exact hair/eyes/body/features from the character sheet, exact current clothing or undress state, exact pose/action/interaction, exact facial expression & gaze, camera angle/framing, and detailed background/props/lighting:`,
           },
         ],
-        Math.max(480, Number(activeProfile.maxTokens || 480)),
+        Math.max(1536, Number(activeProfile.maxTokens || 480)),
         Number(activeProfile.temperature ?? 0.25)
       );
 
@@ -1765,6 +1765,37 @@ const server = http.createServer(async (req, res) => {
         .replace(/\r?\n+/g, ", ")
         .replace(/,\s*,+/g, ", ")
         .trim();
+
+      // Safety retry if thinking model exhausted tokens or returned empty content
+      if (cleaned.length < 15) {
+        try {
+          const retryRaw = await callLmsCompletion(
+            activeProfile.model || model,
+            [
+              { role: "system", content: "Output ONLY 25 to 35 comma-separated English Danbooru/Rule34 visual tags on ONE line describing the exact character appearance, current clothes/state, pose, expression, and background. No thinking, no explanation." },
+              { role: "user", content: `${charDesc.slice(0, 900)}\n\nLatest scene:\n${transcript.slice(-1400)}` },
+            ],
+            1200,
+            0.3
+          );
+          cleaned = retryRaw
+            .replace(/<think>[\s\S]*?<\/think>/gi, "")
+            .replace(/^```[a-z]*\s*|```$/gim, "")
+            .replace(/\r?\n+/g, ", ")
+            .replace(/,\s*,+/g, ", ")
+            .trim();
+        } catch {}
+      }
+
+      // Final guaranteed fallback: never return only prefix+suffix!
+      if (cleaned.length < 10) {
+        const fbTags = [
+          ...matched.botbooru.slice(0, 8),
+          ...matched.danbooru.slice(0, 14),
+          ...matched.r34.slice(0, 8),
+        ].map((t) => t.replace(/_/g, " "));
+        cleaned = fbTags.join(", ");
+      }
 
       if (activeProfile.canonicalizeTags !== false) {
         cleaned = canonicalizePromptTags(cleaned, {

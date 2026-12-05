@@ -3414,20 +3414,26 @@ function initDraggableDrawerSections() {
 
     sec.appendChild(head);
     sec.appendChild(body);
-    sec.setAttribute("draggable", "true");
+    sec.setAttribute("draggable", "false");
 
     if (collapsedSet.has(secId)) sec.classList.add("sec-collapsed");
 
-    head.addEventListener("click", () => {
+    head.addEventListener("click", (e) => {
+      if (e.target === handle) return;
       sec.classList.toggle("sec-collapsed");
       if (sec.classList.contains("sec-collapsed")) collapsedSet.add(secId);
       else collapsedSet.delete(secId);
       saveCollapsed();
     });
 
+    // Enable drag ONLY while gripping the ⋮⋮ handle so sliders, inputs & text selection work 100% natively!
+    handle.addEventListener("pointerdown", () => sec.setAttribute("draggable", "true"));
+    window.addEventListener("pointerup", () => {
+      if (sec.getAttribute("draggable") === "true") sec.setAttribute("draggable", "false");
+    });
+
     sec.addEventListener("dragstart", (e) => {
-      // Allow dragging from header/handle (not when highlighting text inside inputs/textareas)
-      if (e.target.closest?.("input, textarea, select, button")) {
+      if (sec.getAttribute("draggable") !== "true") {
         e.preventDefault();
         return;
       }
@@ -3436,6 +3442,7 @@ function initDraggableDrawerSections() {
       e.dataTransfer.effectAllowed = "move";
     });
     sec.addEventListener("dragend", () => {
+      sec.setAttribute("draggable", "false");
       sec.classList.remove("dragging");
       list.querySelectorAll(".drawer-section").forEach((s) => s.classList.remove("drag-over"));
       draggedSec = null;
