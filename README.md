@@ -54,7 +54,7 @@
 - **Unified Studio & Gallery (Bots + Personas with Tags & Bulk Actions)**:
   - Single **Studio** tab with instant toggle between **Bot Studio (V2/V3)** and **Persona Studio**, and matching **Bots / Personas** switcher in the **Gallery** with tag filtering and **Bulk Select** for both (bulk delete, **bulk export `.PNG` or `.JSON`**, and **bulk Bot Updater** — image-only or full card with safe fallback).
   - Import/export standard SillyTavern `.PNG` (V2 `chara` & V3 `ccv3` chunks) and `.JSON` cards with Lorebooks, Alternate Greetings, Depth Prompts, and Community Regex Scripts.
-  - Generate **Original** or **Existing** (Wiki/Fandom + Reference Images) characters & personas (with tags) and automatic SwarmUI avatars.
+  - Generate **Original** or **Existing** (Wiki/Fandom + Reference Images) characters & personas (with tags) and automatic SwarmUI avatars, plus **1-click `✨ Auto-Tags`** in both Bot & Persona Studios to auto-fill tags from your description, personality, and scenario.
   - **Safe Bot Updater**: Update missing avatars or full cards from BotBooru / Chub.ai / Web — if full card fetch fails, it safely updates *only the image* while keeping your original bot 100% untouched.
 - **BotBooru Explorer**:
   - Browse via the public BotBooru REST API (optional user login unlocks additional **NSFW/NSFL** tags in the popular tag picker), **live tag autocomplete** as you type, **color-coded tags by BotBooru category** clearly separated from free-text search, clickable tags on cards & modals, `12 / 24 / 48` or **Unlimited (Infinite Scroll)** pagination, and **1-click "Use as Persona"** (extracts only the character's essential description/personality, tags & photo into a clean Persona).

@@ -394,7 +394,12 @@
               <label class="field">Criador / Autor<input type="text" id="bsCreator" placeholder="Seu nome" /></label>
             </div>
             <div class="row-2">
-              <label class="field">Tags (vírgula)<input type="text" id="bsTags" placeholder="fantasy, rpg, uncensored" /></label>
+              <label class="field">Tags (vírgula)
+                <div style="display:flex;gap:6px;">
+                  <input type="text" id="bsTags" placeholder="fantasy, rpg, uncensored" style="flex:1;" />
+                  <button type="button" class="btn btn-sm" id="bsAutoTagsBtn" title="Autopreencher tags com base na descrição, personalidade e cenário">✨ Auto-Tags</button>
+                </div>
+              </label>
               <label class="field">Versão<input type="text" id="bsVersion" value="1.0" /></label>
             </div>
             <label class="field">Descrição (aparência, roupas, história)<textarea class="small" id="bsDesc" rows="5"></textarea></label>
@@ -491,7 +496,12 @@
               <label class="field">Nome da Persona *<input type="text" id="psName" placeholder="Ex: Alex" /></label>
               <label class="field">Título / Papel<input type="text" id="psTitle" placeholder="Ex: Viajante, Piloto..." /></label>
             </div>
-            <label class="field">Tags (vírgula)<input type="text" id="psTags" placeholder="ex: fantasy, male, pilot, original" /></label>
+            <label class="field">Tags (vírgula)
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="psTags" placeholder="ex: fantasy, male, pilot, original" style="flex:1;" />
+                <button type="button" class="btn btn-sm" id="psAutoTagsBtn" title="Autopreencher tags com base no nome, título e descrição da persona">✨ Auto-Tags</button>
+              </div>
+            </label>
             <label class="field">Descrição da Persona<textarea class="small" id="psDesc" rows="10"></textarea></label>
           </div>
         </div>
@@ -1063,7 +1073,7 @@
     </div>
   </div>
 
-  <script src="/i18n.js?v=1.1.4"></script>
-  <script src="/app.js?v=1.1.4"></script>
+  <script src="/i18n.js?v=1.1.5"></script>
+  <script src="/app.js?v=1.1.5"></script>
 </body>
 </html>

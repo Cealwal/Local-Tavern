@@ -2105,6 +2105,80 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // === AI STUDIO: AUTO-FILL TAGS FROM FILLED FIELDS (BOT OR PERSONA) ===
+    if (path === "/api/studio/auto-tags" && req.method === "POST") {
+      const { target = "bot", name = "", title = "", description = "", personality = "", scenario = "", first_mes = "", existingTags = [], model } = await readBody(req);
+      const combined = [
+        name && `Name: ${name}`,
+        title && `Title/Role: ${title}`,
+        description && `Description: ${description}`,
+        personality && `Personality: ${personality}`,
+        scenario && `Scenario: ${scenario}`,
+        first_mes && `First Message: ${first_mes}`,
+      ]
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, 4000);
+
+      if (!combined.trim()) {
+        return sendJson(res, 400, { error: "Preencha pelo menos o nome, descrição ou cenário antes de gerar tags." });
+      }
+
+      // 1) Instant local visual/booru tag matches
+      const localMatch = extractCandidateBooruTags(combined, { useDanbooru: true, useR34: true });
+      const localCandidates = [...localMatch.danbooru.slice(0, 8), ...localMatch.r34.slice(0, 4)]
+        .map((t) => t.replace(/_/g, " "));
+
+      // 2) Enrich with local LLM (falls back gracefully to local tags if LLM is offline)
+      let llmTags = [];
+      let source = "llm+local";
+      try {
+        const raw = await callLmsCompletion(
+          model,
+          [
+            {
+              role: "system",
+              content:
+                `You are an expert tagger for ${target === "persona" ? "Roleplay Personas" : "BotBooru / SillyTavern Character Cards"}.\n` +
+                `Based ONLY on the provided fields, output 8 to 14 concise, lowercase, comma-separated English tags covering: gender/archetype, species/role, genre/setting, personality vibe, key visual traits, and rating (sfw or nsfw if explicit).\n` +
+                `Output ONLY comma-separated tags on a single line. No markdown, no numbering, no explanations, no <think> tags.`,
+            },
+            {
+              role: "user",
+              content:
+                `${combined}\n\n` +
+                (localCandidates.length ? `[Detected Visual Tags Reference]\n${localCandidates.join(", ")}\n\n` : "") +
+                `Generate 8 to 14 accurate comma-separated tags:`,
+            },
+          ],
+          180,
+          0.3
+        );
+        const cleaned = raw
+          .replace(/<think>[\s\S]*?<\/think>/gi, "")
+          .replace(/^```[a-z]*\s*|```$/gim, "")
+          .replace(/\r?\n+/g, ", ");
+        llmTags = cleaned
+          .split(",")
+          .map((t) => t.replace(/^[-*•\d.)\s#]+/, "").trim().toLowerCase())
+          .filter((t) => t.length >= 2 && t.length <= 36 && !/[.:;!?]/.test(t));
+      } catch {
+        source = "local-fallback";
+      }
+
+      const seen = new Set();
+      const merged = [];
+      for (const t of [...(existingTags || []), ...llmTags, ...localCandidates]) {
+        const clean = String(t || "").trim().toLowerCase();
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        merged.push(clean);
+        if (merged.length >= 16) break;
+      }
+
+      return sendJson(res, 200, { tags: merged, source });
+    }
+
     // === AI STUDIO: GENERATE CHARACTER OR PERSONA + SWARMUI AVATAR ===
     if (path === "/api/studio/ai-generate" && req.method === "POST") {
       const { target, mode, name, work, traits, scenario, researchData, model, generateAvatar, swarmModel, swarmLoras } = await readBody(req);

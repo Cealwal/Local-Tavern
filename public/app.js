@@ -2214,6 +2214,59 @@ $("addLoreBtn").addEventListener("click", () => {
   $(id).addEventListener("input", updateStudioTokens)
 );
 
+async function runStudioAutoTags(target) {
+  const isPersona = target === "persona";
+  const btn = $(isPersona ? "psAutoTagsBtn" : "bsAutoTagsBtn");
+  const tagsInput = $(isPersona ? "psTags" : "bsTags");
+  if (!btn || !tagsInput) return;
+
+  const payload = isPersona
+    ? {
+        target: "persona",
+        name: $("psName")?.value.trim() || "",
+        title: $("psTitle")?.value.trim() || "",
+        description: $("psDesc")?.value.trim() || "",
+        existingTags: tagsInput.value.split(",").map((s) => s.trim()).filter(Boolean),
+        model: $("modelSelect")?.value || undefined,
+      }
+    : {
+        target: "bot",
+        name: $("bsName")?.value.trim() || "",
+        description: $("bsDesc")?.value.trim() || "",
+        personality: $("bsPers")?.value.trim() || "",
+        scenario: $("bsScen")?.value.trim() || "",
+        first_mes: $("bsFirst")?.value.trim() || "",
+        existingTags: tagsInput.value.split(",").map((s) => s.trim()).filter(Boolean),
+        model: $("modelSelect")?.value || undefined,
+      };
+
+  const origLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Gerando...";
+  try {
+    const res = await fetch("/api/studio/auto-tags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Falha ao gerar tags");
+    if (Array.isArray(data.tags) && data.tags.length) {
+      tagsInput.value = data.tags.join(", ");
+    } else {
+      alert("Nenhuma tag sugerida — adicione mais detalhes na descrição ou cenário.");
+    }
+  } catch (err) {
+    alert(`Erro no Auto-Tags: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origLabel;
+  }
+}
+
+$("bsAutoTagsBtn")?.addEventListener("click", () => runStudioAutoTags("bot"));
+$("psAutoTagsBtn")?.addEventListener("click", () => runStudioAutoTags("persona"));
+
 // Persona Studio events
 $("psLoadSelect").addEventListener("change", () => loadPersonaIntoStudio($("psLoadSelect").value));
 $("psNewBtn").addEventListener("click", clearPersonaStudio);
