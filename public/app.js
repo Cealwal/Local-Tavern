@@ -516,18 +516,18 @@ function renderGallery() {
     })
     .join("");
 
-  grid.querySelectorAll("[data-open]").forEach((el) =>
-    el.addEventListener("click", () => {
-      if (state.bulkMode) {
-        const id = el.dataset.open;
-        if (state.selectedCharIds.has(id)) state.selectedCharIds.delete(id);
-        else state.selectedCharIds.add(id);
-        renderGallery();
-      } else {
-        openCharacter(el.dataset.open);
-      }
-    })
-  );
+    grid.querySelectorAll("[data-open]").forEach((el) =>
+      el.addEventListener("click", () => {
+        if (state.bulkMode) {
+          const id = el.dataset.open;
+          if (state.selectedCharIds.has(id)) state.selectedCharIds.delete(id);
+          else state.selectedCharIds.add(id);
+          renderGallery();
+        } else {
+          openBotWithPersonaPicker(el.dataset.open);
+        }
+      })
+    );
   grid.querySelectorAll("[data-sel-id]").forEach((cb) =>
     cb.addEventListener("change", () => {
       if (cb.checked) state.selectedCharIds.add(cb.dataset.selId);
@@ -2164,8 +2164,69 @@ function createNewBranchWithPersona(personaId, customName = "") {
   autoTranslateGreetingIfEnabled(activeBranch(), state.activeChar);
 }
 
+async function openBotWithPersonaPicker(charId) {
+  const char = state.characters.find((c) => c.id === charId);
+  if (!char) return;
+  const branches = await loadBranches(char);
+  const rememberedPid = typeof branches[0]?.personaId === "string"
+    ? branches[0].personaId
+    : ($("personaSelect")?.value || "");
+
+  const modalTitle = $("newChatPersonaBackdrop")?.querySelector("h3");
+  if (modalTitle) modalTitle.textContent = `💬 ${char.name} — Escolher Persona`;
+  const nameField = $("newChatNameInput")?.closest("label");
+  if (nameField) nameField.style.display = "none";
+
+  const listEl = $("newChatPersonaList");
+  const items = [
+    { id: "", name: "Sem Persona (Padrão)", title: "Usar nome padrão 'Você / User'", avatar: "" },
+    ...state.personas,
+  ];
+  listEl.innerHTML = items
+    .map(
+      (p) => `
+    <div data-pick-open-persona="${escapeHtml(p.id)}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;background:var(--bg-card);border:1.5px solid ${rememberedPid === p.id ? "var(--accent)" : "var(--border)"};cursor:pointer;transition:0.15s;">
+      <div class="avatar" style="width:36px;height:36px;font-size:13px;">
+        ${p.avatar ? `<img src="/persona-avatars/${p.avatar}" />` : escapeHtml((p.name || "?")[0].toUpperCase())}
+      </div>
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:13px;font-weight:700;color:var(--text);">${escapeHtml(p.name)} ${rememberedPid === p.id ? '<span style="font-size:10.5px;color:var(--ok);">● Usada neste bot</span>' : ""}</div>
+        ${p.title ? `<div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.title)}</div>` : ""}
+      </div>
+      <span class="btn btn-sm btn-primary">Conversar</span>
+    </div>`
+    )
+    .join("");
+
+  listEl.querySelectorAll("[data-pick-open-persona]").forEach((row) =>
+    row.addEventListener("click", async () => {
+      const pid = row.dataset.pickOpenPersona;
+      $("newChatPersonaBackdrop").classList.remove("open");
+      if ($("personaSelect")) $("personaSelect").value = pid;
+      await openCharacter(charId);
+      const b = activeBranch();
+      if (b) {
+        const changed = b.personaId !== pid;
+        b.personaId = pid;
+        // If this is a fresh chat (only greeting message, no user reply yet), refresh greeting macros with the chosen persona
+        if (changed && b.messages.length === 1 && b.messages[0].role === "assistant") {
+          b.messages = makeInitialMessages(char);
+        }
+        saveBranches();
+        renderMessages();
+        autoTranslateGreetingIfEnabled(b, char);
+      }
+    })
+  );
+  $("newChatPersonaBackdrop").classList.add("open");
+}
+
 function openNewChatPersonaModal() {
   if (!state.activeChar) return alert("Selecione um personagem primeiro na aba Galeria.");
+  const modalTitle = $("newChatPersonaBackdrop")?.querySelector("h3");
+  if (modalTitle) modalTitle.textContent = "💬 Novo Chat — Escolher Persona";
+  const nameField = $("newChatNameInput")?.closest("label");
+  if (nameField) nameField.style.display = "flex";
   const listEl = $("newChatPersonaList");
   const curPid = $("personaSelect")?.value || "";
   if ($("newChatNameInput")) $("newChatNameInput").value = `Chat ${state.branches.length + 1}`;
