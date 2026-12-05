@@ -418,6 +418,11 @@ function renderGallery() {
       btn.addEventListener("click", () => {
         const pid = btn.dataset.usePersona;
         if ($("personaSelect")) $("personaSelect").value = pid;
+        const b = activeBranch();
+        if (b && state.activeChar) {
+          b.personaId = pid;
+          saveBranches();
+        }
         renderGallery();
         if (state.activeChar) {
           renderMessages();
@@ -747,6 +752,17 @@ async function refreshChatsHub() {
   } catch {}
 }
 
+function syncPersonaForBranch(branch) {
+  if (!branch || !$("personaSelect")) return;
+  if (typeof branch.personaId === "string") {
+    const exists = branch.personaId === "" || state.personas.some((p) => p.id === branch.personaId);
+    if (exists) $("personaSelect").value = branch.personaId;
+  } else {
+    // Remember currently active persona on legacy branches without personaId yet
+    branch.personaId = $("personaSelect").value || "";
+  }
+}
+
 async function openCharacter(id, targetBranchId = null) {
   const char = state.characters.find((c) => c.id === id);
   if (!char) return;
@@ -756,6 +772,7 @@ async function openCharacter(id, targetBranchId = null) {
     targetBranchId && state.branches.some((b) => b.id === targetBranchId)
       ? targetBranchId
       : state.branches[0].id;
+  syncPersonaForBranch(activeBranch());
   $("chatCharName").textContent = char.name;
   const subParts = [];
   if (char.creator) subParts.push(`por ${char.creator}`);
@@ -916,6 +933,7 @@ async function handleMsgAction(act, i) {
       name: `Ramificação ${state.branches.length + 1}`,
       parentBranchId: parentId,
       forkedAtMsg: i + 1,
+      personaId: typeof b.personaId === "string" ? b.personaId : ($("personaSelect")?.value || ""),
       messages: JSON.parse(JSON.stringify(b.messages.slice(0, i + 1))),
       memorySummary: b.memorySummary || "",
       coreFacts: JSON.parse(JSON.stringify(b.coreFacts || [])),
@@ -2082,17 +2100,33 @@ $("illustrateBtn").addEventListener("click", () => illustrateSceneFaithfully());
 
 $("branchSelect").addEventListener("change", () => {
   state.activeBranchId = $("branchSelect").value;
+  syncPersonaForBranch(activeBranch());
   updateMemoryUI();
   renderMessages();
 });
-$("newBranchBtn").addEventListener("click", () => {
+
+$("personaSelect")?.addEventListener("change", () => {
+  const b = activeBranch();
+  if (b && state.activeChar) {
+    b.personaId = $("personaSelect").value || "";
+    saveBranches();
+    renderMessages();
+  }
+});
+
+function createNewBranchWithPersona(personaId, customName = "") {
   if (!state.activeChar) return;
   const id = `branch-${Date.now()}`;
+  if ($("personaSelect")) $("personaSelect").value = personaId || "";
+  const chosenName = customName.trim() || `Chat ${state.branches.length + 1}`;
   state.branches.push({
     id,
-    name: `Chat ${state.branches.length + 1}`,
+    name: chosenName,
+    personaId: personaId || "",
     messages: makeInitialMessages(state.activeChar),
     memorySummary: "",
+    coreFacts: [],
+    chapters: [],
     lastSummarizedCount: 0,
   });
   state.activeBranchId = id;
@@ -2100,6 +2134,51 @@ $("newBranchBtn").addEventListener("click", () => {
   renderBranchSelector();
   updateMemoryUI();
   renderMessages();
+  refreshChatsHub();
+  autoTranslateGreetingIfEnabled(activeBranch(), state.activeChar);
+}
+
+function openNewChatPersonaModal() {
+  if (!state.activeChar) return alert("Selecione um personagem primeiro na aba Galeria.");
+  const listEl = $("newChatPersonaList");
+  const curPid = $("personaSelect")?.value || "";
+  if ($("newChatNameInput")) $("newChatNameInput").value = `Chat ${state.branches.length + 1}`;
+
+  const items = [
+    { id: "", name: "Sem Persona (Padrão)", title: "Usar nome padrão 'Você / User'", avatar: "" },
+    ...state.personas,
+  ];
+  listEl.innerHTML = items
+    .map(
+      (p) => `
+    <div data-pick-new-persona="${escapeHtml(p.id)}" style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;background:var(--bg-card);border:1.5px solid ${curPid === p.id ? "var(--accent)" : "var(--border)"};cursor:pointer;transition:0.15s;">
+      <div class="avatar" style="width:36px;height:36px;font-size:13px;">
+        ${p.avatar ? `<img src="/persona-avatars/${p.avatar}" />` : escapeHtml((p.name || "?")[0].toUpperCase())}
+      </div>
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:13px;font-weight:700;color:var(--text);">${escapeHtml(p.name)} ${curPid === p.id ? '<span style="font-size:10.5px;color:var(--ok);">● Atual</span>' : ""}</div>
+        ${p.title ? `<div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.title)}</div>` : ""}
+      </div>
+      <span class="btn btn-sm btn-primary">Usar</span>
+    </div>`
+    )
+    .join("");
+
+  listEl.querySelectorAll("[data-pick-new-persona]").forEach((row) =>
+    row.addEventListener("click", () => {
+      const pid = row.dataset.pickNewPersona;
+      const customName = $("newChatNameInput")?.value || "";
+      $("newChatPersonaBackdrop").classList.remove("open");
+      createNewBranchWithPersona(pid, customName);
+    })
+  );
+  $("newChatPersonaBackdrop").classList.add("open");
+}
+
+$("newBranchBtn").addEventListener("click", openNewChatPersonaModal);
+$("closeNewChatModalBtn")?.addEventListener("click", () => $("newChatPersonaBackdrop")?.classList.remove("open"));
+$("newChatPersonaBackdrop")?.addEventListener("click", (e) => {
+  if (e.target === $("newChatPersonaBackdrop")) $("newChatPersonaBackdrop").classList.remove("open");
 });
 
 // Memory controls

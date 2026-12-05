@@ -352,6 +352,11 @@
     "🖼 Atualizar Imagem Apenas": "🖼 Update Image Only",
     "🔄 Atualizar Bot Inteiro": "🔄 Update Full Bot",
     "📱 Conectar Celular, Tablet ou Chromebook": "📱 Connect Phone, Tablet or Chromebook",
+    "💬 Novo Chat — Escolher Persona": "💬 New Chat — Choose Persona",
+    "Escolha qual Persona deseja usar nesta nova conversa (ela ficará salva automaticamente para este chat):": "Choose which Persona to use for this new chat (it will be remembered automatically for this chat):",
+    "Nome do Chat (opcional)": "Chat Name (optional)",
+    "Sem Persona (Padrão)": "No Persona (Default)",
+    "Usar": "Use",
     "Conecte outro dispositivo na mesma rede Wi-Fi (ou Radmin VPN) e abra o link abaixo ou escaneie o QR Code:": "Connect another device to the same Wi-Fi (or LAN VPN) and open the URL below or scan the QR Code:",
     "Dica: se o celular não carregar na rede local, libere a porta TCP 3030 no firewall do seu sistema operacional (Windows Defender / UFW).": "Tip: if your phone cannot load the page on LAN, allow TCP port 3030 in your OS firewall (Windows Defender / UFW).",
 
