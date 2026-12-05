@@ -979,6 +979,7 @@ body.persona-av-auto .msg.user .avatar img { height: auto; max-height: calc(var(
 .btag-cat-NSFL      { background: rgba(220, 38, 38, 0.28) !important; color: #fca5a5 !important; border-color: rgba(239, 68, 68, 0.65) !important; }
 .btag-cat-Auto      { background: rgba(249, 115, 22, 0.22) !important; color: #fdba74 !important; border-color: rgba(249, 115, 22, 0.5) !important; }
 .btag-cat-Artist    { background: rgba(6, 182, 212, 0.22) !important; color: #67e8f9 !important; border-color: rgba(6, 182, 212, 0.5) !important; }
+.btag-cat-Writer    { background: rgba(234, 179, 8, 0.22) !important; color: #fde047 !important; border: 1px solid rgba(250, 204, 21, 0.6) !important; font-weight: 700; }
 .btag-cat-Character { background: rgba(16, 185, 129, 0.22) !important; color: #6ee7b7 !important; border-color: rgba(16, 185, 129, 0.5) !important; }
 .btag-cat-General   { background: rgba(59, 130, 246, 0.2) !important; color: #93c5fd !important; border-color: rgba(59, 130, 246, 0.45) !important; }
 .btag-cat-Exclude   { background: rgba(185, 28, 28, 0.24) !important; color: #fca5a5 !important; border: 1px dashed rgba(239, 68, 68, 0.7) !important; }

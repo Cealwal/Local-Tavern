@@ -786,7 +786,11 @@ async function searchBotbooruApi(opts, settings) {
   params.set("sort", opts.sort || "latest");
   params.set("limit", String(Math.min(48, Math.max(1, Number(opts.limit || 24)))));
   params.set("offset", String(Math.max(0, Number(opts.offset || 0))));
-  if (opts.q?.trim()) params.set("q", opts.q.trim());
+  if (opts.q?.trim()) {
+    // Allow users to type creator:<name> or writer:<name> in addition to bare BotBooru Writer tags
+    const normalizedQ = opts.q.trim().replace(/\b(?:creator|writer|criador):([^\s]+)/gi, "$1");
+    params.set("q", normalizedQ);
+  }
   if (opts.qtext?.trim()) params.set("qtext", opts.qtext.trim());
   if (opts.time_window && opts.time_window !== "all") params.set("time_window", opts.time_window);
   if (opts.uploaded_after) params.set("uploaded_after", opts.uploaded_after);

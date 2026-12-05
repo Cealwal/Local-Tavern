@@ -2407,9 +2407,11 @@ function getBooruTagColorClass(rawToken, explicitCat = "") {
   const tk = String(rawToken || "").trim();
   if (!tk) return "btag-cat-General";
   if (tk.startsWith("-")) return "btag-cat-Exclude";
+  if (/^(creator|writer|criador):/i.test(tk)) return "btag-cat-Writer";
   if (/^(artist|name):/i.test(tk)) return "btag-cat-Artist";
   const clean = tk.replace(/^[~-]/, "").toLowerCase();
   const cat = explicitCat || booruState.tagCatMap.get(clean) || "";
+  if (cat === "Writer") return "btag-cat-Writer";
   if (/^(nsfl|gore|noncon)$/i.test(clean) || cat === "NSFL") return "btag-cat-NSFL";
   if (/^(nsfw|smut|erotica|bdsm|fetish|dubcon|futa|hentai|netorare|ntr|hypnosis)$/i.test(clean) || cat === "NSFW") return "btag-cat-NSFW";
   if (cat === "Scenarios") return "btag-cat-Scenarios";
@@ -2798,22 +2800,26 @@ async function openBooruDetailModal(postId) {
     const p = await fetch(`/api/botbooru/post/${postId}`).then((r) => r.json());
     const name = p.meta_name || p.character_name || `Bot #${postId}`;
     const imgUrl = p.filename ? `/api/botbooru/img/${encodeURIComponent(p.filename)}` : "";
+    const writerTags = (p.tags || []).filter((t) => (t.category || "") === "Writer").map((t) => t.name || t).filter(Boolean);
+    const creatorTagName = writerTags[0] || p.uploader_name || "";
+    if (creatorTagName) booruState.tagCatMap.set(creatorTagName.toLowerCase(), "Writer");
     const tags = (p.tags || [])
       .map((t) => {
         const tn = t.name || t;
         if (t.category) booruState.tagCatMap.set(tn.toLowerCase(), t.category);
         const cls = getBooruTagColorClass(tn, t.category || "");
-        return `<span class="tag booru-tag-clickable ${cls}" data-booru-modal-tag="${escapeHtml(tn)}" title="Clique para filtrar só por bots com esta tag">${escapeHtml(tn)}</span>`;
+        const label = (t.category || "") === "Writer" ? `✍ ${tn}` : tn;
+        return `<span class="tag booru-tag-clickable ${cls}" data-booru-modal-tag="${escapeHtml(tn)}" title="Clique para filtrar só por bots com esta tag">${escapeHtml(label)}</span>`;
       })
       .join("");
     mc.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:10px;">
         ${imgUrl ? `<img src="${imgUrl}" style="width:100%;border-radius:10px;border:1px solid var(--border);" />` : ""}
-        <div style="font-size:12px;color:var(--text-muted);">
-          Autor: <strong>${escapeHtml(p.uploader_name || "Desconhecido")}</strong><br/>
-          Views: ${p.views ?? 0} • Downloads: ${p.downloads ?? 0}<br/>
-          ${p.has_lorebook ? "📚 Contém Lorebook<br/>" : ""}
-          ${p.alternate_greetings?.length ? `💬 ${p.alternate_greetings.length + 1} Saudações<br/>` : ""}
+        <div style="font-size:12px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px;">
+          <div>Criador: ${creatorTagName ? `<span class="tag booru-tag-clickable btag-cat-Writer" data-booru-modal-tag="${escapeHtml(creatorTagName)}" title="Clique para ver todos os bots de ${escapeHtml(creatorTagName)}">✍ ${escapeHtml(creatorTagName)}</span>` : "<strong>Desconhecido</strong>"}</div>
+          <div>Views: ${p.views ?? 0} • Downloads: ${p.downloads ?? 0}</div>
+          ${p.has_lorebook ? "<div>📚 Contém Lorebook</div>" : ""}
+          ${p.alternate_greetings?.length ? `<div>💬 ${p.alternate_greetings.length + 1} Saudações</div>` : ""}
         </div>
         <button class="btn btn-primary" id="bmDownloadChatBtn">Baixar &amp; Conversar Agora</button>
         <button class="btn" id="bmDownloadOnlyBtn">Baixar para Biblioteca</button>
@@ -2876,6 +2882,18 @@ function buildBooruCardHtml(p) {
   const tagList = p.tags || [];
   const isNsfw = tagList.some((t) => ["nsfw", "nsfl"].includes((t.name || t).toLowerCase()));
   const badge = isNsfw ? `<span class="booru-badge-nsfw">NSFW</span>` : `<span class="booru-badge-sfw">SFW</span>`;
+  const writerTags = tagList.filter((t) => (t.category || "") === "Writer");
+  const otherTags = tagList.filter((t) => (t.category || "") !== "Writer");
+  const creatorHtml = writerTags.length
+    ? writerTags
+        .slice(0, 2)
+        .map((t) => {
+          const tn = t.name || t;
+          booruState.tagCatMap.set(tn.toLowerCase(), "Writer");
+          return `<span class="tag booru-tag-clickable btag-cat-Writer" data-booru-card-tag="${escapeHtml(tn)}" title="Filtrar só bots criados por ${escapeHtml(tn)}">✍ ${escapeHtml(tn)}</span>`;
+        })
+        .join("")
+    : "";
   return `
   <div class="booru-card">
     <div class="booru-card-img-wrap" data-booru-open="${p.id}">
@@ -2885,8 +2903,9 @@ function buildBooruCardHtml(p) {
     <div class="booru-card-body">
       <div class="char-name" style="font-size:14px;" data-booru-open="${p.id}">${escapeHtml(name)}</div>
       <div class="char-tags">
-        ${tagList
-          .slice(0, 6)
+        ${creatorHtml}
+        ${otherTags
+          .slice(0, 5)
           .map((t) => {
             const tn = t.name || t;
             if (t.category) booruState.tagCatMap.set(tn.toLowerCase(), t.category);
