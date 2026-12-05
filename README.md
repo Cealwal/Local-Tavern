@@ -39,7 +39,7 @@
 
 ## Key Capabilities
 
-- **Multi-Backend Local LLM Support**: Connect seamlessly to **LM Studio**, **Ollama**, **koboldcpp**, or any OpenAI-compatible API (with optional Bearer API Key).
+- **Multi-Backend Local LLM Support & Customizable RP Modes**: Connect seamlessly to **LM Studio**, **Ollama**, **koboldcpp**, or any OpenAI-compatible API (with optional Bearer API Key), and switch between editable LLM instruction presets (**Story Focused** — controls only the bot/NPCs/world without speaking for your persona, **Free Mode** — full narrator/character freedom, or **Custom**).
 - **4-Layer Episodic World Memory**: Designed for long-form roleplays (1,500+ messages) without exploding VRAM:
   1. *Recent Sliding Window* (last 24 raw messages)
   2. *Live World State* (location, outfits, injuries, active quests, relationships)

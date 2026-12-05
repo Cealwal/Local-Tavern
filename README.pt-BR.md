@@ -39,7 +39,7 @@ O **Local Tavern** é uma aplicação web local em Node.js (zero dependências e
 
 ## Principais Capacidades
 
-- **Suporte Multi-Backend LLM**: Compatível com **LM Studio**, **Ollama**, **koboldcpp** ou qualquer API OpenAI-compatible (com suporte a API Key opcional).
+- **Suporte Multi-Backend LLM & Modos de RP Personalizáveis**: Compatível com **LM Studio**, **Ollama**, **koboldcpp** ou qualquer API OpenAI-compatible (com suporte a API Key opcional), com presets de instruções editáveis nas Configurações e no Painel do Chat: **Focado na História** (age apenas como o bot, NPCs e eventos do mundo sem controlar o usuário/persona), **Modo Livre** (narrador, persona e personagens livremente) ou **Personalizado**.
 - **Memória de Mundo em 4 Camadas**: Feita para RPs longos (1.500+ mensagens) mantendo a VRAM constante:
   1. *Janela Deslizante Recente* (últimas 24 mensagens brutas)
   2. *Estado Atual do Mundo* (local, roupas, ferimentos, missões, relacionamentos)

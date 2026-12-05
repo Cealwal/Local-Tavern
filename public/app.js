@@ -31,7 +31,23 @@ const state = {
   chatsBulkMode: false,
   selectedChatBotIds: new Set(),
   lastHubCharIds: [],
+  rpModePrompts: null,
 };
+
+const DEFAULT_RP_MODE_PROMPTS = {
+  story:
+    "Modo Focado na História: Aja estritamente como {{char}}, os demais personagens/NPCs presentes na cena (principais, secundários, aliados e oponentes) e o mundo/eventos ao redor. NUNCA fale, aja, pense, decida ou narre pelo usuário/persona ({{user}}). Deixe todas as falas, ações e reações de {{user}} exclusivamente para o usuário.",
+  free:
+    "Modo Livre: Você tem total liberdade criativa para atuar como narrador, {{char}}, NPCs, eventos do mundo e — quando fluir naturalmente para a narrativa — narrar ações, reações ou falas envolvendo {{user}} livremente.",
+  custom: "",
+};
+
+function getRpModePrompt(mode) {
+  const m = mode || $("llmRpModeSelect")?.value || "story";
+  const map = state.rpModePrompts || DEFAULT_RP_MODE_PROMPTS;
+  if (typeof map[m] === "string" && map[m].trim()) return map[m].trim();
+  return DEFAULT_RP_MODE_PROMPTS[m] || "";
+}
 
 const $ = (id) => document.getElementById(id);
 const approxTokens = (text) => Math.ceil(String(text || "").length / 3.8);
@@ -1015,9 +1031,13 @@ function buildSystemPrompt(retrievedChapters = []) {
 
   if (p) parts.push(`[User Persona: ${p.name}${p.title ? ` — ${p.title}` : ""}]\n${applyMacros(p.description)}`);
 
+  const rpMode = $("llmRpModeSelect")?.value || "story";
+  const rpModeText = getRpModePrompt(rpMode);
+  if (rpModeText) parts.push(`[Instruções do Modo de RP]\n${applyMacros(rpModeText)}`);
+
   const rules = [];
   if ($("optFormat").checked) rules.push('Formate ações entre *asteriscos* e falas entre "aspas".');
-  if ($("optAgency").checked) rules.push("NUNCA fale, pense ou decida ações pelo usuário ({{user}}).");
+  if ($("optAgency").checked && rpMode !== "free") rules.push("NUNCA fale, pense ou decida ações pelo usuário ({{user}}).");
   if ($("optAntiSlop").checked) rules.push("Evite clichês repetitivos e nomes genéricos de NPC.");
   const lenMap = {
     short: "Responda em 1-2 parágrafos curtos.",
@@ -1937,6 +1957,8 @@ async function refreshData() {
 
   // Apply persisted Default LLM & Default SwarmUI settings on initial load
   const def = settings.defaults || {};
+  state.rpModePrompts = { ...DEFAULT_RP_MODE_PROMPTS, ...(def.rpModePrompts || {}) };
+  const activeRpMode = def.rpMode || $("llmRpModeSelect")?.value || "story";
   const savedLoras = Array.isArray(def.swarmLoras) && def.swarmLoras.length
     ? def.swarmLoras
     : [
@@ -1947,6 +1969,7 @@ async function refreshData() {
   if (!state.defaultsApplied) {
     state.defaultsApplied = true;
     if (def.llmModel && state.models.includes(def.llmModel)) $("modelSelect").value = def.llmModel;
+    if ($("llmRpModeSelect")) $("llmRpModeSelect").value = activeRpMode;
     if (def.temperature != null) { $("tempRange").value = String(def.temperature); $("tempVal").textContent = String(def.temperature); }
     if (def.maxTokens != null) { $("maxTokensInput").value = String(def.maxTokens); syncMaxTokenPills(def.maxTokens); }
     if (def.respLength) $("respLengthSelect").value = def.respLength;
@@ -1979,6 +2002,8 @@ async function refreshData() {
   if ($("cfgAutoIllustrate")) $("cfgAutoIllustrate").checked = Boolean(settings.autoIllustrate);
   if ($("cfgAutoTranslate")) $("cfgAutoTranslate").checked = Boolean(settings.autoTranslate);
   if ($("cfgChatUserLang")) $("cfgChatUserLang").value = settings.chatUserLang || "pt-BR";
+  if ($("cfgLlmRpMode")) $("cfgLlmRpMode").value = activeRpMode;
+  if ($("cfgLlmRpModePrompt")) $("cfgLlmRpModePrompt").value = state.rpModePrompts[activeRpMode] ?? DEFAULT_RP_MODE_PROMPTS[activeRpMode] ?? "";
   if ($("cfgDefLlmModel")) {
     $("cfgDefLlmModel").innerHTML = $("modelSelect").innerHTML;
     $("cfgDefLlmModel").value = def.llmModel || $("modelSelect").value || "";
@@ -4120,9 +4145,38 @@ $("cfgDefSwarmAspect")?.addEventListener("change", () => {
 });
 
 // Save Default LLM + Params
+$("llmRpModeSelect")?.addEventListener("change", () => {
+  const m = $("llmRpModeSelect").value;
+  if ($("cfgLlmRpMode")) $("cfgLlmRpMode").value = m;
+  if ($("cfgLlmRpModePrompt")) $("cfgLlmRpModePrompt").value = (state.rpModePrompts || DEFAULT_RP_MODE_PROMPTS)[m] ?? "";
+  fetch("/api/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ defaults: { rpMode: m } }),
+  }).catch(() => {});
+});
+$("cfgLlmRpMode")?.addEventListener("change", () => {
+  const m = $("cfgLlmRpMode").value;
+  if ($("llmRpModeSelect")) $("llmRpModeSelect").value = m;
+  if ($("cfgLlmRpModePrompt")) $("cfgLlmRpModePrompt").value = (state.rpModePrompts || DEFAULT_RP_MODE_PROMPTS)[m] ?? "";
+});
+$("cfgLlmRpModePrompt")?.addEventListener("input", () => {
+  const m = $("cfgLlmRpMode")?.value || "story";
+  if (!state.rpModePrompts) state.rpModePrompts = { ...DEFAULT_RP_MODE_PROMPTS };
+  state.rpModePrompts[m] = $("cfgLlmRpModePrompt").value;
+});
+$("cfgResetRpModePromptBtn")?.addEventListener("click", () => {
+  const m = $("cfgLlmRpMode")?.value || "story";
+  if (!state.rpModePrompts) state.rpModePrompts = { ...DEFAULT_RP_MODE_PROMPTS };
+  state.rpModePrompts[m] = DEFAULT_RP_MODE_PROMPTS[m] || "";
+  if ($("cfgLlmRpModePrompt")) $("cfgLlmRpModePrompt").value = state.rpModePrompts[m];
+});
+
 $("saveDefaultLlmBtn")?.addEventListener("click", async () => {
   const defaults = {
     llmModel: $("modelSelect").value || "",
+    rpMode: $("llmRpModeSelect")?.value || "story",
+    rpModePrompts: state.rpModePrompts || DEFAULT_RP_MODE_PROMPTS,
     temperature: Number($("tempRange").value || 0.85),
     maxTokens: Number($("maxTokensInput").value || 4096),
     respLength: $("respLengthSelect").value || "none",
@@ -4475,6 +4529,8 @@ $("cfgSaveSystemBtn")?.addEventListener("click", async () => {
     chatUserLang: $("cfgChatUserLang")?.value || "pt-BR",
     defaults: {
       llmModel: $("cfgDefLlmModel").value || "",
+      rpMode: $("cfgLlmRpMode")?.value || "story",
+      rpModePrompts: state.rpModePrompts || DEFAULT_RP_MODE_PROMPTS,
       temperature: Number($("cfgDefTemp").value || 0.85),
       maxTokens: Number($("cfgDefMaxTok").value || 4096),
       respLength: $("cfgDefRespLen").value || "none",
