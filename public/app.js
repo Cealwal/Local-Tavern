@@ -157,6 +157,10 @@ function makeInitialMessages(char) {
 function saveBranches() {
   if (!state.activeChar) return;
   const charId = state.activeChar.id;
+  const now = Date.now();
+  state.activeChar.lastChatAt = now;
+  const cInList = state.characters.find((x) => x.id === charId);
+  if (cInList) cInList.lastChatAt = now;
   // Save to disk (no 5MB localStorage limit — supports 1,500+ messages!)
   fetch(`/api/chats/${charId}`, {
     method: "POST",
@@ -251,10 +255,22 @@ function updateBackground() {
   bg.style.opacity = $("bgOpacityRange").value;
 }
 
+function sortGalleryItems(list) {
+  const mode = $("gallerySortSelect")?.value || "newest";
+  const arr = [...list];
+  if (mode === "newest") return arr.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  if (mode === "oldest") return arr.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+  if (mode === "modified") return arr.sort((a, b) => (b.modifiedAt || 0) - (a.modifiedAt || 0));
+  if (mode === "recent_chat") {
+    return arr.sort((a, b) => (b.lastChatAt || 0) - (a.lastChatAt || 0) || (b.addedAt || 0) - (a.addedAt || 0));
+  }
+  return arr.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+}
+
 // === GALLERY + TAG FILTERS + 1-BY-1 / MULTI / ALL DELETE ===
 function getFilteredCharacters() {
   const q = $("gallerySearch").value.trim().toLowerCase();
-  return state.characters.filter((c) => {
+  const matched = state.characters.filter((c) => {
     const matchText =
       !q ||
       c.name.toLowerCase().includes(q) ||
@@ -270,11 +286,12 @@ function getFilteredCharacters() {
     }
     return true;
   });
+  return sortGalleryItems(matched);
 }
 
 function getFilteredPersonas() {
   const q = $("gallerySearch").value.trim().toLowerCase();
-  return state.personas.filter((p) => {
+  const matched = state.personas.filter((p) => {
     const matchText =
       !q ||
       (p.name || "").toLowerCase().includes(q) ||
@@ -290,6 +307,7 @@ function getFilteredPersonas() {
     }
     return true;
   });
+  return sortGalleryItems(matched);
 }
 
 function renderTagFilters() {
@@ -2083,6 +2101,14 @@ $("goNewBotBtn").addEventListener("click", () => {
   }
 });
 $("gallerySearch").addEventListener("input", renderGallery);
+if ($("gallerySortSelect")) {
+  const savedSort = localStorage.getItem("lt_gallery_sort");
+  if (savedSort) $("gallerySortSelect").value = savedSort;
+  $("gallerySortSelect").addEventListener("change", () => {
+    try { localStorage.setItem("lt_gallery_sort", $("gallerySortSelect").value); } catch {}
+    renderGallery();
+  });
+}
 
 // Chat events
 $("sendBtn").addEventListener("click", sendMessage);

@@ -597,13 +597,27 @@ async function scanFiles(root, exts, dir = root, out = []) {
   return out.sort((a, b) => a.localeCompare(b));
 }
 
-async function listJsonDir(dir) {
+async function listJsonDir(dir, includeChatTimestamps = false) {
   const files = (await readdir(dir)).filter((f) => f.endsWith(".json"));
   const out = [];
   for (const f of files) {
     try {
-      const parsed = JSON.parse(await readFile(join(dir, f), "utf-8"));
-      out.push({ ...parsed, id: parsed.id || f.replace(/\.json$/i, "") });
+      const full = join(dir, f);
+      const [raw, st] = await Promise.all([readFile(full, "utf-8"), stat(full)]);
+      const parsed = JSON.parse(raw);
+      const id = parsed.id || f.replace(/\.json$/i, "");
+      let lastChatAt = 0;
+      if (includeChatTimestamps) {
+        const chatSt = await stat(join(CHATS_DIR, `${id}.json`)).catch(() => null);
+        if (chatSt) lastChatAt = chatSt.mtimeMs;
+      }
+      out.push({
+        ...parsed,
+        id,
+        addedAt: parsed.createdAt || st.birthtimeMs || st.mtimeMs,
+        modifiedAt: st.mtimeMs,
+        lastChatAt,
+      });
     } catch {}
   }
   return out.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
@@ -1059,7 +1073,7 @@ const server = http.createServer(async (req, res) => {
 
     // === CHARACTERS ===
     if (path === "/api/characters" && req.method === "GET") {
-      return sendJson(res, 200, await listJsonDir(CHARS_DIR));
+      return sendJson(res, 200, await listJsonDir(CHARS_DIR, true));
     }
 
     if (path === "/api/characters" && req.method === "POST") {

@@ -103,6 +103,11 @@
     "Usar no Chat": "Use in Chat",
     "✓ Ativa no Chat": "✓ Active in Chat",
     "Limpar filtros": "Clear filters",
+    "🆕 Mais recente adicionado": "🆕 Most recently added",
+    "📜 Mais antigo adicionado": "📜 Oldest added",
+    "✏️ Modificado recentemente": "✏️ Recently modified",
+    "💬 Interação mais recente": "💬 Most recent chat",
+    "🔤 Nome (A–Z)": "🔤 Name (A–Z)",
     "⭐ Projeto Original no GitHub ↗": "⭐ Original Project on GitHub ↗",
 
     // Chat View & Left Hub
