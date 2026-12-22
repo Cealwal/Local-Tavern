@@ -106,14 +106,74 @@ function applyRegexScripts(text, charObj = state.activeChar) {
   return out;
 }
 
+function isSafeMediaUrl(url) {
+  const u = String(url || "").trim();
+  return /^https?:\/\/[^\s"'<>]+$/i.test(u) || /^\/(?:media|avatars|persona-avatars|assets)\/[^\s"'<>]+$/i.test(u);
+}
+
+function buildSafeVideoHtml(src, attrsStr = "") {
+  const wMatch = String(attrsStr || "").match(/\bwidth\s*=\s*["']?(\d{2,4}(?:px|%)?)["']?/i);
+  const wStyle = wMatch ? ` style="width:${/^\d+$/.test(wMatch[1]) ? `${wMatch[1]}px` : wMatch[1]};"` : "";
+  return `<video src="${escapeHtml(src)}" autoplay loop muted playsinline controls preload="metadata"${wStyle}></video>`;
+}
+
 function renderMarkdown(raw) {
-  let html = escapeHtml(applyRegexScripts(raw || ""));
-  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />');
+  let processed = applyRegexScripts(raw || "");
+  const mediaPlaceholders = [];
+  const stashMedia = (htmlSnippet) => {
+    const token = `@@LT_MEDIA_${mediaPlaceholders.length}@@`;
+    mediaPlaceholders.push(htmlSnippet);
+    return token;
+  };
+
+  // 1) Safe <video ...>...</video> (supports src on <video> or inner <source src="...">)
+  processed = processed.replace(/<video\b([^>]*)>([\s\S]*?)<\/video>/gi, (full, attrs, inner) => {
+    const srcMatch =
+      attrs.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i) ||
+      inner.match(/<source\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+    const src = srcMatch ? (srcMatch[1] || srcMatch[2] || srcMatch[3] || "").trim() : "";
+    if (!isSafeMediaUrl(src)) return full;
+    return stashMedia(buildSafeVideoHtml(src, attrs));
+  });
+
+  // 2) Self-closing <video src="..." />
+  processed = processed.replace(/<video\b([^>]*?)\/?>/gi, (full, attrs) => {
+    const srcMatch = attrs.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+    const src = srcMatch ? (srcMatch[1] || srcMatch[2] || srcMatch[3] || "").trim() : "";
+    if (!isSafeMediaUrl(src)) return full;
+    return stashMedia(buildSafeVideoHtml(src, attrs));
+  });
+
+  // 3) Safe <img src="..." ...>
+  processed = processed.replace(/<img\b([^>]*?)\/?>/gi, (full, attrs) => {
+    const srcMatch = attrs.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+    const src = srcMatch ? (srcMatch[1] || srcMatch[2] || srcMatch[3] || "").trim() : "";
+    if (!isSafeMediaUrl(src)) return full;
+    const altMatch = attrs.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const alt = altMatch ? (altMatch[1] || altMatch[2] || "") : "";
+    const wMatch = attrs.match(/\bwidth\s*=\s*["']?(\d{2,4}(?:px|%)?)["']?/i);
+    const wStyle = wMatch ? ` style="width:${/^\d+$/.test(wMatch[1]) ? `${wMatch[1]}px` : wMatch[1]};"` : "";
+    return stashMedia(`<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy"${wStyle} />`);
+  });
+
+  let html = escapeHtml(processed);
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
+    const cleanUrl = url.trim();
+    if (/\.(?:mp4|webm|ogg|mov)(?:\?|$)/i.test(cleanUrl) && isSafeMediaUrl(cleanUrl)) {
+      return buildSafeVideoHtml(cleanUrl);
+    }
+    return `<img src="${cleanUrl}" alt="${alt}" loading="lazy" />`;
+  });
   html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   html = html.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
   html = html.replace(/&quot;([^&\n]+?)&quot;/g, '<span class="dialogue">"$1"</span>');
-  return html.replace(/\n/g, "<br>");
+  html = html.replace(/\n/g, "<br>");
+
+  mediaPlaceholders.forEach((snippet, idx) => {
+    html = html.replace(`@@LT_MEDIA_${idx}@@`, snippet);
+  });
+  return html;
 }
 
 function switchStudioTab(tab = "bot") {

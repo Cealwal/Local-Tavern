@@ -251,12 +251,16 @@ html, body {
 .msg-content em { color: #cbd5e1; font-style: italic; }
 .msg-content strong { color: #fff; }
 .msg-content .dialogue { color: #e9d5ff; }
-.msg-content img {
+.msg-content img,
+.msg-content video {
   display: block; max-width: 100%; max-height: 520px; border-radius: 10px;
   margin: 8px 0; border: 1.5px solid rgba(245, 158, 11, 0.35);
-  cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
-.msg-content img:hover {
+.msg-content img { cursor: pointer; }
+.msg-content video { background: #000; height: auto; }
+.msg-content img:hover,
+.msg-content video:hover {
   transform: scale(1.01);
   box-shadow: 0 6px 24px rgba(245, 158, 11, 0.25);
 }
