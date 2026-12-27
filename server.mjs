@@ -2552,6 +2552,32 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
+    if (path === "/api/proxy-media" && req.method === "GET") {
+      const target = (urlObj.searchParams.get("url") || "").trim();
+      if (!/^https?:\/\//i.test(target)) return sendJson(res, 400, { error: "URL inválida." });
+      let parsed;
+      try { parsed = new URL(target); } catch { return sendJson(res, 400, { error: "URL inválida." }); }
+      if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|\[::1\])/i.test(parsed.hostname)) {
+        return sendJson(res, 403, { error: "Host local bloqueado." });
+      }
+      const r = await fetch(target, {
+        headers: { "User-Agent": UA, Accept: "image/*,video/*,*/*;q=0.8" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(15_000),
+      });
+      const ct = (r.headers.get("content-type") || "").toLowerCase();
+      if (!r.ok || (!ct.startsWith("image/") && !ct.startsWith("video/"))) {
+        res.writeHead(404);
+        return res.end("Media not found");
+      }
+      const buf = Buffer.from(await r.arrayBuffer());
+      res.writeHead(200, {
+        "Content-Type": ct,
+        "Cache-Control": "public, max-age=3600",
+      });
+      return res.end(buf);
+    }
+
     // === STATIC ASSETS ===
     if (path.startsWith("/avatars/")) {
       const fname = path.slice("/avatars/".length).replace(/[^a-zA-Z0-9._-]/g, "");

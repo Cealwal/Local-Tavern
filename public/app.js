@@ -114,7 +114,13 @@ function isSafeMediaUrl(url) {
 function buildSafeVideoHtml(src, attrsStr = "") {
   const wMatch = String(attrsStr || "").match(/\bwidth\s*=\s*["']?(\d{2,4}(?:px|%)?)["']?/i);
   const wStyle = wMatch ? ` style="width:${/^\d+$/.test(wMatch[1]) ? `${wMatch[1]}px` : wMatch[1]};"` : "";
-  return `<video src="${escapeHtml(src)}" autoplay loop muted playsinline controls preload="metadata"${wStyle}></video>`;
+  return `<video src="${escapeHtml(src)}" referrerpolicy="no-referrer" autoplay loop muted playsinline controls preload="metadata"${wStyle}></video>`;
+}
+
+function buildSafeImgHtml(src, alt = "", attrsStr = "") {
+  const wMatch = String(attrsStr || "").match(/\bwidth\s*=\s*["']?(\d{2,4}(?:px|%)?)["']?/i);
+  const wStyle = wMatch ? ` style="width:${/^\d+$/.test(wMatch[1]) ? `${wMatch[1]}px` : wMatch[1]};"` : "";
+  return `<img src="${escapeHtml(src)}" data-orig-src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" referrerpolicy="no-referrer" loading="lazy"${wStyle} />`;
 }
 
 function renderMarkdown(raw) {
@@ -151,19 +157,20 @@ function renderMarkdown(raw) {
     if (!isSafeMediaUrl(src)) return full;
     const altMatch = attrs.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
     const alt = altMatch ? (altMatch[1] || altMatch[2] || "") : "";
-    const wMatch = attrs.match(/\bwidth\s*=\s*["']?(\d{2,4}(?:px|%)?)["']?/i);
-    const wStyle = wMatch ? ` style="width:${/^\d+$/.test(wMatch[1]) ? `${wMatch[1]}px` : wMatch[1]};"` : "";
-    return stashMedia(`<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy"${wStyle} />`);
+    return stashMedia(buildSafeImgHtml(src, alt, attrs));
+  });
+
+  // 4) Markdown ![alt](url) or ![alt](url "title") — stashed BEFORE escapeHtml so &/*/" never break URLs
+  processed = processed.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g, (full, alt, url) => {
+    const cleanUrl = url.trim();
+    if (!isSafeMediaUrl(cleanUrl)) return full;
+    if (/\.(?:mp4|webm|ogg|mov)(?:\?|$)/i.test(cleanUrl)) {
+      return stashMedia(buildSafeVideoHtml(cleanUrl));
+    }
+    return stashMedia(buildSafeImgHtml(cleanUrl, alt));
   });
 
   let html = escapeHtml(processed);
-  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
-    const cleanUrl = url.trim();
-    if (/\.(?:mp4|webm|ogg|mov)(?:\?|$)/i.test(cleanUrl) && isSafeMediaUrl(cleanUrl)) {
-      return buildSafeVideoHtml(cleanUrl);
-    }
-    return `<img src="${cleanUrl}" alt="${alt}" loading="lazy" />`;
-  });
   html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   html = html.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
@@ -944,6 +951,18 @@ function renderMessages() {
   container.querySelectorAll(".msg").forEach((msgEl, idx) => {
     msgEl.querySelectorAll(".msg-content img").forEach((imgEl) => {
       imgEl.addEventListener("click", () => openImageInspector(imgEl.getAttribute("src"), idx));
+      imgEl.addEventListener("error", () => {
+        const orig = imgEl.dataset.origSrc || imgEl.getAttribute("src") || "";
+        if (!imgEl.dataset.proxyTried && /^https?:\/\//i.test(orig)) {
+          imgEl.dataset.proxyTried = "1";
+          imgEl.src = `/api/proxy-media?url=${encodeURIComponent(orig)}`;
+          return;
+        }
+        const badge = document.createElement("div");
+        badge.style.cssText = "font-size:11.5px;color:var(--text-muted);background:var(--bg);border:1px dashed var(--border);padding:6px 10px;border-radius:8px;margin:6px 0;";
+        badge.innerHTML = `⚠ Imagem externa indisponível (404 / expirada): <a href="${escapeHtml(orig)}" target="_blank" rel="noopener" style="color:var(--accent-light);">${escapeHtml(orig)}</a>`;
+        imgEl.replaceWith(badge);
+      });
     });
   });
   container.querySelectorAll("[data-lightbox-src]").forEach((avEl) => {
