@@ -11,11 +11,12 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const distDir = join(root, "dist");
 mkdirSync(distDir, { recursive: true });
 
-// Thin launcher script embedded into the SEA exe: starts server.mjs from its own directory and opens the browser.
+// Thin launcher script embedded into the SEA exe: imports server.mjs directly in-process (no external Node required) and opens the browser.
 const launcherCode = `
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
+const { pathToFileURL } = require("node:url");
 
 const exeDir = path.dirname(process.execPath);
 const serverPath = fs.existsSync(path.join(exeDir, "server.mjs"))
@@ -27,18 +28,17 @@ if (!fs.existsSync(serverPath)) {
   process.exit(1);
 }
 
-const port = process.env.CT_PORT || "3030";
+const port = process.env.LT_PORT || process.env.CT_PORT || "3030";
 console.log("Launching Local Tavern on http://127.0.0.1:" + port + " ...");
-if (process.platform === "win32") {
+if (process.platform === "win32" && process.env.LT_NO_BROWSER !== "1") {
   spawn("cmd", ["/c", "start", "", "http://127.0.0.1:" + port], { detached: true, stdio: "ignore" }).unref();
 }
 
-const child = spawn(process.execPath, [serverPath], {
-  cwd: path.dirname(serverPath),
-  stdio: "inherit",
-  env: { ...process.env, NODE_OPTIONS: "" },
+process.chdir(path.dirname(serverPath));
+import(pathToFileURL(serverPath).href).catch((err) => {
+  console.error("Failed to start Local Tavern:", err);
+  process.exit(1);
 });
-child.on("exit", (code) => process.exit(code || 0));
 `;
 
 const launcherPath = join(distDir, "sea-launcher.cjs");

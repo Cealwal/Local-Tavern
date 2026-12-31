@@ -1334,8 +1334,46 @@ function readAllLoraSlotsRaw(containerId) {
   return out.slice(0, MAX_LORAS);
 }
 
+const LCM_PRESET = {
+  steps: 10,
+  cfgScale: 2,
+  sampler: "lcm",
+  scheduler: "beta",
+  overridePredictionType: "lcm",
+  clipStopAtLayer: -2,
+  lcmWeight: 0.8,
+  defaultLora: "Tools/LCM_LoRA_Weights_SDXL",
+};
+
+function detectLocalLcmLora() {
+  const list = Array.isArray(state.swarmLoras) ? state.swarmLoras : [];
+  return (
+    list.find((l) => /(?:^|[\\/])LCM_LoRA_Weights_SDXL$/i.test(String(l))) ||
+    list.find((l) => /lcm.*lora|lcm_lora/i.test(String(l))) ||
+    list.find((l) => /\blcm\b|lcm_/i.test(String(l))) ||
+    ""
+  );
+}
+
+function updateSwarmLcmInfo() {
+  const el = $("swarmLcmInfo");
+  if (!el) return;
+  const found = detectLocalLcmLora();
+  const base = `lcm + beta · ${LCM_PRESET.steps} steps · CFG ${LCM_PRESET.cfgScale.toFixed(1)} · pred=lcm · peso ${LCM_PRESET.lcmWeight}`;
+  if (found) {
+    el.textContent = `${base} · LoRA: ${found}`;
+    el.style.color = $("optSwarmLcmPreset")?.checked ? "var(--accent-light)" : "var(--text-muted)";
+  } else {
+    el.textContent = `${base} (adicione um LCM LoRA na pasta Lora do SwarmUI)`;
+    el.style.color = "var(--text-muted)";
+  }
+}
+
 // === FAITHFUL SCENE ILLUSTRATION (LLM PROMPT EXTRACTOR + SWARMUI — CLEAN IMAGE ONLY) ===
 async function runSwarmGenerate(promptText, negativeOverride = "", customOpts = null) {
+  const lcmPreset = customOpts?.lcmPreset !== undefined
+    ? Boolean(customOpts.lcmPreset)
+    : Boolean($("optSwarmLcmPreset")?.checked);
   const baseSize = customOpts?.baseSize ?? Number($("swarmBaseSize")?.value || 1024);
   const aspectMode = customOpts?.aspectMode ?? ($("swarmAspectMode")?.value || "portrait");
   const computed = computeAspectDimensions(
@@ -1346,8 +1384,8 @@ async function runSwarmGenerate(promptText, negativeOverride = "", customOpts = 
   );
   const width = customOpts?.width ?? computed.width;
   const height = customOpts?.height ?? computed.height;
-  const steps = customOpts?.steps ?? Number($("swarmStepsInput")?.value || 20);
-  const cfgScale = customOpts?.cfgScale ?? Number($("swarmCfgInput")?.value || 5.5);
+  const steps = customOpts?.steps ?? Number($("swarmStepsInput")?.value || (lcmPreset ? LCM_PRESET.steps : 20));
+  const cfgScale = customOpts?.cfgScale ?? Number($("swarmCfgInput")?.value || (lcmPreset ? LCM_PRESET.cfgScale : 5.5));
   const model = customOpts?.model !== undefined ? customOpts.model : ($("swarmModelSelect").value || undefined);
   const negativePrompt = customOpts?.negativePrompt !== undefined
     ? customOpts.negativePrompt
@@ -1360,6 +1398,7 @@ async function runSwarmGenerate(promptText, negativeOverride = "", customOpts = 
   const loraTags = lorasMeta.map((l) => `<lora:${l.name}:${l.weight}>`);
   const cleanPrompt = String(promptText || "").replace(/<lora:[^>]+>/gi, "").trim();
   const fullPrompt = loraTags.length ? `${cleanPrompt} ${loraTags.join(" ")}` : cleanPrompt;
+  const lcmLora = lcmPreset ? (customOpts?.lcmLora || detectLocalLcmLora() || LCM_PRESET.defaultLora) : undefined;
 
   const res = await fetch("/api/swarmui/generate", {
     method: "POST",
@@ -1376,6 +1415,17 @@ async function runSwarmGenerate(promptText, negativeOverride = "", customOpts = 
       aspectMode,
       steps,
       cfgScale,
+      lcmPreset,
+      ...(lcmPreset
+        ? {
+            lcmLora,
+            lcmWeight: customOpts?.lcmWeight ?? LCM_PRESET.lcmWeight,
+            sampler: customOpts?.sampler || LCM_PRESET.sampler,
+            scheduler: customOpts?.scheduler || LCM_PRESET.scheduler,
+            overridePredictionType: customOpts?.overridePredictionType || LCM_PRESET.overridePredictionType,
+            clipStopAtLayer: customOpts?.clipStopAtLayer ?? LCM_PRESET.clipStopAtLayer,
+          }
+        : {}),
     }),
   });
   const data = await res.json();
@@ -1555,16 +1605,20 @@ async function streamAssistantReply({ regenIndex = null, continueIndex = null } 
   }
 
   try {
+    const chatPayload = {
+      model,
+      messages: apiMessages,
+      temperature: Number($("tempRange").value),
+      max_tokens: Number($("maxTokensInput").value || 512),
+      stream: true,
+    };
+    if (!$("optLlmThinking")?.checked) {
+      chatPayload.reasoning_effort = "none";
+    }
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: apiMessages,
-        temperature: Number($("tempRange").value),
-        max_tokens: Number($("maxTokensInput").value || 512),
-        stream: true,
-      }),
+      body: JSON.stringify(chatPayload),
     });
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -2088,6 +2142,7 @@ async function refreshData() {
     if (def.temperature != null) { $("tempRange").value = String(def.temperature); $("tempVal").textContent = String(def.temperature); }
     if (def.maxTokens != null) { $("maxTokensInput").value = String(def.maxTokens); syncMaxTokenPills(def.maxTokens); }
     if (def.respLength) $("respLengthSelect").value = def.respLength;
+    if ($("optLlmThinking")) $("optLlmThinking").checked = Boolean(def.llmThinking);
     if (def.swarmModel && state.swarmModels.includes(def.swarmModel)) $("swarmModelSelect").value = def.swarmModel;
     if (def.swarmBaseSize && $("swarmBaseSize")) $("swarmBaseSize").value = String(def.swarmBaseSize);
     if (def.swarmAspectMode && $("swarmAspectMode")) $("swarmAspectMode").value = def.swarmAspectMode;
@@ -2095,13 +2150,18 @@ async function refreshData() {
     if (def.swarmCustomH && $("swarmCustomH")) $("swarmCustomH").value = String(def.swarmCustomH);
     if (def.swarmSteps != null) $("swarmStepsInput").value = String(def.swarmSteps);
     if (def.swarmCfg != null) $("swarmCfgInput").value = String(def.swarmCfg);
+    if ($("optSwarmLcmPreset")) $("optSwarmLcmPreset").checked = Boolean(def.swarmLcmPreset);
     if (def.swarmNeg != null) $("swarmNegInput").value = def.swarmNeg;
     if (def.swarmStyle != null) $("swarmStyleInput").value = def.swarmStyle;
     renderLoraSlots("swarmLorasContainer", "addSwarmLoraBtn", savedLoras);
     updateSwarmResPreview();
+    updateSwarmLcmInfo();
   } else if ($("swarmLorasContainer") && $("swarmLorasContainer").children.length === 0) {
     renderLoraSlots("swarmLorasContainer", "addSwarmLoraBtn", savedLoras);
     updateSwarmResPreview();
+    updateSwarmLcmInfo();
+  } else {
+    updateSwarmLcmInfo();
   }
 
   // Sync settings view fields
@@ -2143,6 +2203,7 @@ async function refreshData() {
   if ($("cfgDefSwarmCustomH")) $("cfgDefSwarmCustomH").value = String(def.swarmCustomH || 1216);
   if ($("cfgDefSwarmSteps")) $("cfgDefSwarmSteps").value = String(def.swarmSteps ?? 20);
   if ($("cfgDefSwarmCfg")) $("cfgDefSwarmCfg").value = String(def.swarmCfg ?? 5.5);
+  if ($("cfgDefSwarmLcmPreset")) $("cfgDefSwarmLcmPreset").checked = Boolean(def.swarmLcmPreset);
   renderLoraSlots("cfgDefLorasContainer", "cfgAddDefLoraBtn", savedLoras);
   if ($("cfgDefSwarmStyle")) $("cfgDefSwarmStyle").value = def.swarmStyle ?? $("swarmStyleInput").value;
   if ($("cfgDefSwarmNeg")) $("cfgDefSwarmNeg").value = def.swarmNeg ?? $("swarmNegInput").value;
@@ -4050,6 +4111,7 @@ $("bsAiGenerateBtn")?.addEventListener("click", async () => {
         generateAvatar: $("bsAiGenAvatar").checked,
         swarmModel: $("swarmModelSelect")?.value || undefined,
         swarmLoras: loras,
+        swarmLcmPreset: Boolean($("optSwarmLcmPreset")?.checked),
       }),
     });
     const data = await res.json();
@@ -4138,6 +4200,7 @@ $("psAiGenerateBtn")?.addEventListener("click", async () => {
         model: $("modelSelect").value || undefined,
         generateAvatar: $("psAiGenAvatar").checked,
         swarmModel: $("swarmModelSelect")?.value || undefined,
+        swarmLcmPreset: Boolean($("optSwarmLcmPreset")?.checked),
       }),
     });
     const data = await res.json();
@@ -4313,6 +4376,9 @@ async function openImageInspector(imgUrl, msgIndex) {
   $("imgInspH").value = String(meta?.height || defDim.height);
   $("imgInspSteps").value = String(meta?.steps || $("swarmStepsInput")?.value || 20);
   $("imgInspCfg").value = String(meta?.cfgScale || $("swarmCfgInput")?.value || 5.5);
+  if ($("imgInspLcmPreset")) {
+    $("imgInspLcmPreset").checked = meta ? Boolean(meta.lcmPreset) : Boolean($("optSwarmLcmPreset")?.checked);
+  }
 
   renderLoraSlots("imgInspLorasContainer", "imgInspAddLoraBtn", meta?.loras?.length ? meta.loras : null);
 
@@ -4342,6 +4408,7 @@ $("imgInspRegenBtn")?.addEventListener("click", async () => {
       height: Number($("imgInspH").value || 1216),
       steps: Number($("imgInspSteps").value || 20),
       cfgScale: Number($("imgInspCfg").value || 5.5),
+      lcmPreset: Boolean($("imgInspLcmPreset")?.checked),
     });
     const newUrl = newMd.match(/\(([^)]+)\)/)?.[1];
     if (newUrl) {
@@ -4377,6 +4444,29 @@ function bindAddLoraBtn(containerId, addBtnId) {
 bindAddLoraBtn("swarmLorasContainer", "addSwarmLoraBtn");
 bindAddLoraBtn("cfgDefLorasContainer", "cfgAddDefLoraBtn");
 bindAddLoraBtn("imgInspLorasContainer", "imgInspAddLoraBtn");
+
+// LCM LoRA Fast Preset smart toggles (auto-apply sweet spot 10 steps / CFG 2.0 & restore previous values when unchecked)
+function bindLcmPresetToggle(checkId, stepsId, cfgId, onToggle) {
+  let prev = { steps: 20, cfg: 5.5 };
+  $(checkId)?.addEventListener("change", () => {
+    const checked = $(checkId).checked;
+    const sEl = $(stepsId);
+    const cEl = $(cfgId);
+    if (checked) {
+      if (sEl && Number(sEl.value) !== LCM_PRESET.steps) prev.steps = Number(sEl.value) || 20;
+      if (cEl && Number(cEl.value) !== LCM_PRESET.cfgScale) prev.cfg = Number(cEl.value) || 5.5;
+      if (sEl) sEl.value = String(LCM_PRESET.steps);
+      if (cEl) cEl.value = String(LCM_PRESET.cfgScale);
+    } else {
+      if (sEl && Number(sEl.value) === LCM_PRESET.steps) sEl.value = String(prev.steps || 20);
+      if (cEl && Number(cEl.value) === LCM_PRESET.cfgScale) cEl.value = String(prev.cfg || 5.5);
+    }
+    if (onToggle) onToggle(checked);
+  });
+}
+bindLcmPresetToggle("optSwarmLcmPreset", "swarmStepsInput", "swarmCfgInput", () => updateSwarmLcmInfo());
+bindLcmPresetToggle("cfgDefSwarmLcmPreset", "cfgDefSwarmSteps", "cfgDefSwarmCfg");
+bindLcmPresetToggle("imgInspLcmPreset", "imgInspSteps", "imgInspCfg");
 
 // Live resolution preview & custom width/height toggle
 ["swarmBaseSize", "swarmAspectMode", "swarmCustomW", "swarmCustomH"].forEach((id) => {
@@ -4425,6 +4515,7 @@ $("saveDefaultLlmBtn")?.addEventListener("click", async () => {
     temperature: Number($("tempRange").value || 0.85),
     maxTokens: Number($("maxTokensInput").value || 4096),
     respLength: $("respLengthSelect").value || "none",
+    llmThinking: Boolean($("optLlmThinking")?.checked),
   };
   await fetch("/api/settings", {
     method: "POST",
@@ -4445,6 +4536,7 @@ $("saveDefaultSwarmBtn")?.addEventListener("click", async () => {
     swarmCustomH: Number($("swarmCustomH")?.value || 1216),
     swarmSteps: Number($("swarmStepsInput").value || 20),
     swarmCfg: Number($("swarmCfgInput").value || 5.5),
+    swarmLcmPreset: Boolean($("optSwarmLcmPreset")?.checked),
     swarmNeg: $("swarmNegInput").value || "",
     swarmStyle: $("swarmStyleInput").value || "",
     swarmLoras,
@@ -4454,7 +4546,7 @@ $("saveDefaultSwarmBtn")?.addEventListener("click", async () => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ defaults }),
   });
-  alert(`Default SwarmUI salvo! (${defaults.swarmModel || "padrão"} | base ${defaults.swarmBaseSize}px / ${defaults.swarmAspectMode} | ${defaults.swarmSteps} steps | CFG ${defaults.swarmCfg})`);
+  alert(`Default SwarmUI salvo! (${defaults.swarmModel || "padrão"} | base ${defaults.swarmBaseSize}px / ${defaults.swarmAspectMode} | ${defaults.swarmSteps} steps | CFG ${defaults.swarmCfg}${defaults.swarmLcmPreset ? " | ⚡ LCM LoRA" : ""})`);
 });
 
 $("heroNewBotBtn")?.addEventListener("click", () => { clearBotStudio(); switchView("bot-studio"); });
@@ -4786,6 +4878,7 @@ $("cfgSaveSystemBtn")?.addEventListener("click", async () => {
       swarmCustomH: Number($("cfgDefSwarmCustomH")?.value || 1216),
       swarmSteps: Number($("cfgDefSwarmSteps").value || 20),
       swarmCfg: Number($("cfgDefSwarmCfg").value || 5.5),
+      swarmLcmPreset: Boolean($("cfgDefSwarmLcmPreset")?.checked),
       swarmLoras: readAllLoraSlotsRaw("cfgDefLorasContainer"),
       swarmStyle: $("cfgDefSwarmStyle").value || "",
       swarmNeg: $("cfgDefSwarmNeg").value || "",

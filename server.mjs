@@ -243,7 +243,7 @@ function canonicalizePromptTags(promptStr, { useDanbooru = true, useR34 = true }
   const seen = new Set();
   const out = [];
   for (const p of parts) {
-    if (p.startsWith("<lora:")) {
+    if (p.startsWith("<lora:") || p === "BREAK") {
       out.push(p);
       continue;
     }
@@ -325,6 +325,76 @@ const DEFAULT_IMAGE_AGENT_PROFILES = [
     model: "",
     temperature: 0.35,
     maxTokens: 350,
+  },
+  {
+    id: "solo-bot-only",
+    name: "🎭 Apenas o Bot (Solo Fiel)",
+    personaMode: "exclude",
+    systemPrompt:
+      "You are an uncensored, hyper-faithful Illustrious SDXL / Danbooru / Rule34 image prompt agent focused EXCLUSIVELY on the Bot character (SOLO).\n" +
+      "CRITICAL RULE: NEVER include the user/persona or any second person in the image. ALWAYS depict ONLY the Bot character alone (`1girl, solo` or `1boy, solo` matching the bot's gender), even if the user spoke or acted in the chat.\n" +
+      "Preserve exact fidelity for the Bot:\n" +
+      "1. Subject count: STRICTLY solo (`1girl, solo` or `1boy, solo`). Never output `couple`, `1boy, 1girl`, `2girls`, or `2boys`.\n" +
+      "2. Exact Bot appearance (hair color/style, eyes, skin, body type, ears/wings/tail/marks) from the Character Sheet & BotBooru tags.\n" +
+      "3. Exact CURRENT clothing or undress/NSFW state in the latest message — NEVER revert to default clothes if removed/altered.\n" +
+      "4. Exact solo pose, held object, facial expression, blush, and gaze (`looking at viewer` when speaking to the user).\n" +
+      "5. Camera framing (portrait, cowboy shot, upper body, full body) and exact background/props/lighting.\n" +
+      "Output ONLY the comma-separated English tags on a single line. No markdown, no explanations, no censorship, no <think> tags.",
+    prefix: "masterpiece, best quality, newest, absurdres, highres, solo",
+    suffix: "detailed lighting, rich shadows",
+    negativePrompt: "worst quality, low quality, blurry, watermark, text, signature, bad anatomy, extra fingers, deformed, multiple people, couple, crowd, extra person",
+    useBotbooruTags: true,
+    useDanbooruTags: true,
+    useR34Tags: true,
+    canonicalizeTags: true,
+    model: "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    temperature: 0.25,
+    maxTokens: 400,
+  },
+  {
+    id: "couple-bot-persona",
+    name: "👥 Cena em Conjunto (Bot + Persona Fiel)",
+    personaMode: "couple",
+    systemPrompt:
+      "You are an uncensored, hyper-faithful Illustrious SDXL / Danbooru / Rule34 image prompt agent specialized in TWO-CHARACTER scenes featuring BOTH the Bot and the User Persona together.\n" +
+      "CRITICAL RULE: ALWAYS depict BOTH characters visibly together in the same frame with exact fidelity to EACH character's appearance.\n" +
+      "Preserve exact fidelity:\n" +
+      "1. Exact subject count & genders matching BOTH sheets (`1girl, 1boy, couple` or `2girls, couple` or `2boys, couple`). NEVER use `solo`.\n" +
+      "2. Clearly include the distinctive visual traits (hair color/length, eye color, height/build, ears/features) and CURRENT outfits/undress state of BOTH Subject 1 (Bot) AND Subject 2 (User Persona) without mixing their traits.\n" +
+      "3. Exact physical interaction, relative positions, distance, and eye contact (`looking at another`, `hugging`, `holding hands`, `face-to-face`, or exact NSFW act happening right now).\n" +
+      "4. Exact facial expressions for both characters.\n" +
+      "5. Wide-enough framing (`cowboy shot`, `upper body`, `full body`, `two-shot`) so both characters fit cleanly in the scene, plus exact environment, props, and lighting.\n" +
+      "Output ONLY the comma-separated English tags on a single line. No markdown, no explanations, no censorship, no <think> tags.",
+    prefix: "masterpiece, best quality, newest, absurdres, highres",
+    suffix: "detailed lighting, rich shadows, depth of field",
+    negativePrompt: "worst quality, low quality, blurry, watermark, text, signature, bad anatomy, extra fingers, deformed, solo, cropped head, cut off",
+    useBotbooruTags: true,
+    useDanbooruTags: true,
+    useR34Tags: true,
+    canonicalizeTags: true,
+    model: "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    temperature: 0.25,
+    maxTokens: 460,
+  },
+  {
+    id: "auto-smart-scene",
+    name: "✨ Automático (Solo Bot / Conjunto)",
+    personaMode: "smart",
+    systemPrompt:
+      "You are an uncensored, hyper-faithful Illustrious SDXL / Danbooru / Rule34 image prompt agent.\n" +
+      "Follow the scene framing mode strictly (either SOLO Bot only OR BOTH Bot + User Persona together as instructed).\n" +
+      "Preserve exact character appearance, current clothing/undress state, exact pose/action, expression, framing, and environment/lighting.\n" +
+      "Output ONLY the comma-separated English tags on a single line. No markdown, no explanations, no censorship, no <think> tags.",
+    prefix: "masterpiece, best quality, newest, absurdres, highres",
+    suffix: "detailed lighting, rich shadows",
+    negativePrompt: "worst quality, low quality, blurry, watermark, text, signature, bad anatomy, extra fingers, deformed",
+    useBotbooruTags: true,
+    useDanbooruTags: true,
+    useR34Tags: true,
+    canonicalizeTags: true,
+    model: "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    temperature: 0.25,
+    maxTokens: 440,
   },
 ];
 
@@ -657,6 +727,71 @@ async function resolveSwarmModel(requestedModel) {
   return "";
 }
 
+const LCM_PRESET_DEFAULTS = {
+  steps: 10,
+  cfgScale: 2,
+  sampler: "lcm",
+  scheduler: "beta",
+  overridePredictionType: "lcm",
+  clipStopAtLayer: -2,
+  loraWeight: 0.8,
+  defaultLora: "Tools/LCM_LoRA_Weights_SDXL",
+};
+
+function resolveLcmLoraName(requestedName, lorasList = []) {
+  const req = String(requestedName || "").trim();
+  if (req && req !== "none") return req.replace(/\.(safetensors|pt|ckpt)$/i, "");
+  const list = Array.isArray(lorasList) ? lorasList : [];
+  const exact = list.find((l) => /(?:^|[\\/])LCM_LoRA_Weights_SDXL$/i.test(String(l)));
+  if (exact) return exact;
+  const lcmLora = list.find((l) => /lcm.*lora|lcm_lora/i.test(String(l)));
+  if (lcmLora) return lcmLora;
+  const anyLcm = list.find((l) => /\blcm\b|lcm_/i.test(String(l)));
+  if (anyLcm) return anyLcm;
+  return LCM_PRESET_DEFAULTS.defaultLora;
+}
+
+function applyLcmPresetToSwarmPayload(swPayload, opts = {}, lorasList = []) {
+  const lcmPreset = Boolean(opts.lcmPreset);
+  if (lcmPreset) {
+    const lcmLora = resolveLcmLoraName(opts.lcmLora, lorasList);
+    const parsedW = Number(opts.lcmWeight);
+    const lcmWeight = Number.isFinite(parsedW) && parsedW > 0 && parsedW <= 2 ? parsedW : LCM_PRESET_DEFAULTS.loraWeight;
+    const promptStr = String(swPayload.prompt || "");
+    if (!/<lora:[^>]*lcm[^>]*>/i.test(promptStr)) {
+      swPayload.prompt = `${promptStr} <lora:${lcmLora}:${lcmWeight}>`.trim();
+    }
+    swPayload.sampler = opts.sampler || LCM_PRESET_DEFAULTS.sampler;
+    swPayload.scheduler = opts.scheduler || LCM_PRESET_DEFAULTS.scheduler;
+    swPayload.overridepredictiontype = opts.overridePredictionType || LCM_PRESET_DEFAULTS.overridePredictionType;
+    swPayload.clipstopatlayer = opts.clipStopAtLayer !== undefined && opts.clipStopAtLayer !== null
+      ? Number(opts.clipStopAtLayer)
+      : LCM_PRESET_DEFAULTS.clipStopAtLayer;
+    return {
+      lcmPreset: true,
+      lcmLora,
+      lcmWeight,
+      sampler: swPayload.sampler,
+      scheduler: swPayload.scheduler,
+      overridePredictionType: swPayload.overridepredictiontype,
+      clipStopAtLayer: swPayload.clipstopatlayer,
+    };
+  }
+  if (opts.sampler) swPayload.sampler = opts.sampler;
+  if (opts.scheduler) swPayload.scheduler = opts.scheduler;
+  if (opts.overridePredictionType) swPayload.overridepredictiontype = opts.overridePredictionType;
+  if (opts.clipStopAtLayer !== undefined && opts.clipStopAtLayer !== null && opts.clipStopAtLayer !== "") {
+    swPayload.clipstopatlayer = Number(opts.clipStopAtLayer);
+  }
+  return {
+    lcmPreset: false,
+    sampler: swPayload.sampler || null,
+    scheduler: swPayload.scheduler || null,
+    overridePredictionType: swPayload.overridepredictiontype || null,
+    clipStopAtLayer: swPayload.clipstopatlayer ?? null,
+  };
+}
+
 let swarmSession = null;
 async function callSwarm(route, body) {
   if (!swarmSession) {
@@ -701,7 +836,7 @@ async function callLmsCompletion(model, messages, maxTokens = 350, temperature =
   const res = await fetch(`${LMS_URL}/v1/chat/completions`, {
     method: "POST",
     headers: llmHeaders(),
-    body: JSON.stringify({ model: targetModel, messages, max_tokens: maxTokens, temperature, stream: false }),
+    body: JSON.stringify({ model: targetModel, messages, max_tokens: maxTokens, temperature, reasoning_effort: "none", stream: false }),
     signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) throw new Error(`LLM HTTP ${res.status}`);
@@ -1714,10 +1849,7 @@ const server = http.createServer(async (req, res) => {
         .join("\n")
         .slice(0, 2200);
 
-      const personaDesc = persona
-        ? `User (${persona.name}${persona.title ? `, ${persona.title}` : ""}): ${persona.description || ""}`.slice(0, 800)
-        : "";
-
+      const rawPersonaMode = activeProfile.personaMode || "auto";
       const memText = memorySummary ? String(memorySummary).slice(0, 1000) : "";
 
       const transcript = (recentMessages || [])
@@ -1726,7 +1858,61 @@ const server = http.createServer(async (req, res) => {
         .join("\n")
         .slice(0, 3200);
 
-      const matched = extractCandidateBooruTags(`${charDesc}\n${personaDesc}\n${memText}\n${transcript}`, {
+      let personaMode = rawPersonaMode;
+      if (rawPersonaMode === "smart") {
+        if (!persona || !(persona.description || persona.name)) {
+          personaMode = "exclude";
+        } else {
+          try {
+            const latestSnippet = (recentMessages || [])
+              .slice(-2)
+              .map((m) => `${m.role === "user" ? `User(${persona?.name || "User"})` : `Bot(${character?.name || "Bot"})`}: ${m.content}`)
+              .join("\n")
+              .slice(-1400);
+            const cls = await callLmsCompletion(
+              activeProfile.model || model,
+              [
+                {
+                  role: "system",
+                  content:
+                    "You are a fast scene classifier for roleplay illustrations.\n" +
+                    "Decide whether the VERY LAST moment should be illustrated as:\n" +
+                    "- SOLO: Focus is on the Bot alone (Bot's appearance, solo pose/action, expression, speech, holding an item, or POV looking at the Bot alone — even if the user just spoke to them).\n" +
+                    "- COUPLE: Both the Bot AND the User Persona are visibly interacting together in the same frame (clear physical contact, holding hands, hugging, kissing, sitting/standing side-by-side in a shared action, fighting together, or explicit joint act).\n" +
+                    "Reply with ONLY ONE WORD: SOLO or COUPLE.",
+                },
+                {
+                  role: "user",
+                  content: `Bot: ${character?.name || "Bot"}\nUser Persona: ${persona?.name || "User"}\n\nLatest moment:\n${latestSnippet}`,
+                },
+              ],
+              16,
+              0.0
+            );
+            personaMode = /\bCOUPLE\b/i.test(cls) ? "couple" : "exclude";
+          } catch {
+            personaMode = "exclude";
+          }
+        }
+      }
+
+      const includePersona = personaMode !== "exclude";
+
+      const personaDesc =
+        includePersona && persona
+          ? `User (${persona.name}${persona.title ? `, ${persona.title}` : ""}): ${persona.description || ""}`.slice(0, 800)
+          : "";
+
+      // Extract candidate Danbooru/R34 tags ONLY from the Bot sheet + Bot's own messages (never from Persona!)
+      // so Persona hair/eyes/clothes never leak into the Bot's visual tags.
+      const botOnlyTranscript = (recentMessages || [])
+        .slice(-6)
+        .filter((m) => m.role !== "user")
+        .map((m) => m.content)
+        .join("\n")
+        .slice(0, 2200);
+
+      const matched = extractCandidateBooruTags(`${charDesc}\n${memText}\n${botOnlyTranscript}`, {
         useDanbooru: activeProfile.useDanbooruTags !== false,
         useR34: activeProfile.useR34Tags !== false,
         botbooruTags: activeProfile.useBotbooruTags !== false ? character?.tags || [] : [],
@@ -1734,34 +1920,63 @@ const server = http.createServer(async (req, res) => {
 
       const tagHintBlocks = [];
       if (activeProfile.useBotbooruTags !== false && matched.botbooru.length) {
-        tagHintBlocks.push(`[Character BotBooru Tags]\n${matched.botbooru.join(", ")}`);
+        tagHintBlocks.push(`[Character BotBooru Tags — BOT ONLY]\n${matched.botbooru.join(", ")}`);
       }
       if (activeProfile.useDanbooruTags !== false && matched.danbooru.length) {
-        tagHintBlocks.push(`[Matched Danbooru Tags]\n${matched.danbooru.join(", ")}`);
+        tagHintBlocks.push(`[Matched Danbooru Tags — BOT & SCENE]\n${matched.danbooru.join(", ")}`);
       }
       if (activeProfile.useR34Tags !== false && matched.r34.length) {
-        tagHintBlocks.push(`[Matched Rule34 Tags]\n${matched.r34.join(", ")}`);
+        tagHintBlocks.push(`[Matched Rule34 Tags — BOT & SCENE]\n${matched.r34.join(", ")}`);
       }
 
       const wantAutoAspect = aspectMode === "auto";
       const aspectPromptExtra = wantAutoAspect
-        ? "\nAfter the tags line, add a second line in the exact format: ASPECT: <one of portrait, square, landscape, wide, tall> choosing the best framing for this scene (portrait for solo/standing/vertical focus, landscape or wide for scenery/couple/lying/cinematic action, square for close-up/portrait bust)."
+        ? personaMode === "couple"
+          ? "\nAfter the tags line, add a second line in the exact format: ASPECT: <one of landscape, wide, portrait, square> — strongly prefer `landscape` or `wide` so both characters fit cleanly side-by-side or interacting."
+          : "\nAfter the tags line, add a second line in the exact format: ASPECT: <one of portrait, square, landscape, wide, tall> choosing the best framing for this scene (portrait for solo/standing/vertical focus, landscape or wide for scenery/couple/lying/cinematic action, square for close-up/portrait bust)."
         : "";
+
+      const antiBleedRule =
+        `\nSTRICT ANTI-BLEED RULE (CRITICAL): The Bot (${character?.name || "Bot"})'s physical appearance (hair color/length, eye color, skin, species traits like ears/horns/tail/wings, body build) MUST come EXCLUSIVELY from [Character Sheet (Bot)]. ` +
+        `NEVER copy, merge, or transfer ANY physical trait, hair color, eye color, scar, species feature, or clothing from the User/Persona (${persona?.name || "User"}) onto the Bot! ` +
+        `Read [Recent Scene] ONLY to update the Bot's CURRENT clothing/undress state, pose, action, facial expression, and environment.`;
+
+      const smartSystemAddendum =
+        rawPersonaMode === "smart"
+          ? personaMode === "couple"
+            ? "\nACTIVE MODE: JOINT SCENE (BOT + USER PERSONA). ALWAYS depict BOTH characters visibly together (`1girl, 1boy, couple` / `2girls` / `2boys` matching their genders). NEVER use `solo`. " +
+              "To prevent SDXL attribute bleeding between the two characters, ALWAYS separate the prompt into 3 comma-separated blocks using `, BREAK, `: " +
+              "Block 1 = subject count + Bot's EXACT appearance from [Character Sheet (Bot)] + Bot's current outfit/action/expression; " +
+              "Block 2 = `, BREAK, ` + brief distinct appearance & outfit of the User Persona only (clearly attributed to the second character); " +
+              "Block 3 = `, BREAK, ` + their physical interaction, two-shot framing, environment, and lighting."
+            : "\nACTIVE MODE: SOLO BOT ONLY. NEVER include the user/persona or any second person in the image. ALWAYS depict ONLY the Bot character alone (`1girl, solo` or `1boy, solo` matching the bot's gender), using `looking at viewer` when speaking to the user. COMPLETELY IGNORE any appearance, hair, eyes, or clothing mentioned for the User/Persona."
+          : personaMode === "couple"
+          ? "\nTo prevent SDXL attribute bleeding between the two characters, separate the prompt into 3 blocks using `, BREAK, `: Block 1 = Bot's EXACT appearance & current outfit/action; Block 2 = User Persona's distinct appearance & outfit; Block 3 = joint interaction, two-shot framing, and setting."
+          : "";
+
+      const modeInstruction =
+        personaMode === "exclude"
+          ? `SOLO BOT ONLY: Generate 25 to 40 specific Danbooru/R34 visual tags depicting ONLY ${character?.name || "the Bot character"} (strictly solo). Use ONLY [Character Sheet (Bot)] for physical appearance + the Bot's CURRENT clothing/state, pose, action, and expression from the latest scene. Ignore any traits or clothes of ${persona?.name || "the User"}:`
+          : personaMode === "couple"
+          ? `JOINT SCENE (BOT + PERSONA — ZERO ATTRIBUTE BLEED): Generate 30 to 48 specific Danbooru/R34 visual tags separated into 3 chunks with \`, BREAK, \`: (1) Subject count & genders + ${character?.name || "Bot"}'s EXACT appearance from [Character Sheet (Bot)] + ${character?.name || "Bot"}'s CURRENT outfit/state/expression, \`, BREAK, \` (2) ${persona?.name || "User Persona"}'s separate distinct traits & outfit without bleeding into the Bot, \`, BREAK, \` (3) their exact physical interaction, two-shot framing, and background/lighting:`
+          : `Generate a RICH, DETAILED, hyper-faithful comma-separated Illustrious/Danbooru/R34 tag prompt (25 to 45 specific visual tags) preserving ${character?.name || "the Bot"}'s EXACT appearance from [Character Sheet (Bot)] (never mixing User Persona traits into the Bot) plus the exact CURRENT clothing/undress state, pose/action, expression, framing, and background/lighting:`;
 
       const rawExtracted = await callLmsCompletion(
         activeProfile.model || model,
         [
-          { role: "system", content: activeProfile.systemPrompt + aspectPromptExtra + "\nIMPORTANT: Do NOT output lengthy reasoning or thinking. Output the final comma-separated English tags directly." },
+          { role: "system", content: activeProfile.systemPrompt + antiBleedRule + smartSystemAddendum + aspectPromptExtra + "\nIMPORTANT: Do NOT output lengthy reasoning or thinking. Output the final comma-separated English tags directly." },
           {
             role: "user",
             content:
-              `[Character Sheet]\n${charDesc}\n\n` +
-              (personaDesc ? `[User Persona]\n${personaDesc}\n\n` : "") +
+              `[Character Sheet (Bot)]\n${charDesc}\n\n` +
+              (personaDesc
+                ? `[${personaMode === "couple" ? "User Persona (Second Character — MUST appear in scene with Bot)" : "User Persona"}]\n${personaDesc}\n\n`
+                : "") +
               (memText ? `[Current Story State / Memory]\n${memText}\n\n` : "") +
               (tagHintBlocks.length ? `${tagHintBlocks.join("\n\n")}\n\n` : "") +
               `[Recent Scene — Focus on the VERY LAST moment]\n${transcript}\n\n` +
               (styleHint ? `[Extra Style Tags]\n${styleHint}\n\n` : "") +
-              `Generate a RICH, DETAILED, hyper-faithful comma-separated Illustrious/Danbooru/R34 tag prompt (25 to 45 specific visual tags — do NOT be brief or generic) covering: subject count & gender, exact hair/eyes/body/features from the character sheet, exact current clothing or undress state, exact pose/action/interaction, exact facial expression & gaze, camera angle/framing, and detailed background/props/lighting:`,
+              modeInstruction,
           },
         ],
         Math.max(1536, Number(activeProfile.maxTokens || 480)),
@@ -1835,7 +2050,19 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      const assembled = [activeProfile.prefix, cleaned, styleHint, activeProfile.suffix]
+      const effectivePrefix =
+        rawPersonaMode === "smart" && personaMode === "exclude"
+          ? [activeProfile.prefix, "solo"].filter(Boolean).join(", ")
+          : activeProfile.prefix;
+
+      const effectiveNegative =
+        rawPersonaMode === "smart"
+          ? personaMode === "couple"
+            ? [activeProfile.negativePrompt, "solo, cropped head, cut off"].filter(Boolean).join(", ")
+            : [activeProfile.negativePrompt, "multiple people, couple, crowd, extra person"].filter(Boolean).join(", ")
+          : activeProfile.negativePrompt || "";
+
+      const assembled = [effectivePrefix, cleaned, styleHint, activeProfile.suffix]
         .map((s) => (s || "").trim())
         .filter(Boolean)
         .join(", ");
@@ -1849,10 +2076,11 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 200, {
         prompt: finalPrompt,
-        negativePrompt: activeProfile.negativePrompt || "",
+        negativePrompt: effectiveNegative,
         agentName: activeProfile.name,
         matchedTags: matched,
         recommendedAspectRatio,
+        detectedSceneMode: personaMode === "couple" ? "couple" : personaMode === "exclude" ? "solo" : "auto",
       });
     }
 
@@ -2230,7 +2458,7 @@ const server = http.createServer(async (req, res) => {
 
     // === AI STUDIO: GENERATE CHARACTER OR PERSONA + SWARMUI AVATAR ===
     if (path === "/api/studio/ai-generate" && req.method === "POST") {
-      const { target, mode, name, work, traits, scenario, researchData, model, generateAvatar, swarmModel, swarmLoras } = await readBody(req);
+      const { target, mode, name, work, traits, scenario, researchData, model, generateAvatar, swarmModel, swarmLoras, swarmLcmPreset } = await readBody(req);
       const isPersona = target === "persona";
       const isExisting = mode === "existing";
 
@@ -2371,18 +2599,24 @@ const server = http.createServer(async (req, res) => {
           const loraStr = Array.isArray(swarmLoras) && swarmLoras.length ? " " + swarmLoras.join(" ") : "";
 
           const resolvedModel = await resolveSwarmModel(swarmModel);
-          const swRes = await callSwarm("GenerateText2Image", {
+          const useLcm = swarmLcmPreset !== undefined ? Boolean(swarmLcmPreset) : Boolean(settings.defaults?.swarmLcmPreset);
+          const swPayload = {
             images: 1,
             prompt: avatarPromptUsed + loraStr,
             negativeprompt: activeAgent.negativePrompt || "worst quality, low quality, blurry, watermark, text, bad anatomy",
             model: resolvedModel,
             width: 832,
             height: 1216,
-            steps: 20,
-            cfgscale: 5.5,
+            steps: useLcm ? LCM_PRESET_DEFAULTS.steps : 20,
+            cfgscale: useLcm ? LCM_PRESET_DEFAULTS.cfgScale : 5.5,
             seed: -1,
             donotsave: false,
-          });
+          };
+          if (useLcm) {
+            const { loras: availLoras } = await getSwarmAssets(false);
+            applyLcmPresetToSwarmPayload(swPayload, { lcmPreset: true }, availLoras);
+          }
+          const swRes = await callSwarm("GenerateText2Image", swPayload);
           const rel = swRes.images?.[0];
           if (rel) {
             const imgUrl = `${SWARM_URL}/${String(rel).replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/")}`;
@@ -2407,18 +2641,19 @@ const server = http.createServer(async (req, res) => {
 
     if (path === "/api/swarmui/generate" && req.method === "POST") {
       const body = await readBody(req);
+      const lcmPreset = Boolean(body.lcmPreset);
       const width = Math.max(256, Math.min(2048, Number(body.width || 832)));
       const height = Math.max(256, Math.min(2048, Number(body.height || 1216)));
-      const steps = Math.max(1, Math.min(100, Number(body.steps || 20)));
-      const cfgScale = Math.max(1, Math.min(30, Number(body.cfgScale || 5.5)));
+      const steps = Math.max(1, Math.min(100, Number(body.steps || (lcmPreset ? LCM_PRESET_DEFAULTS.steps : 20))));
+      const cfgScale = Math.max(1, Math.min(30, Number(body.cfgScale || (lcmPreset ? LCM_PRESET_DEFAULTS.cfgScale : 5.5))));
       const negativePrompt = body.negativePrompt || "worst quality, low quality, blurry, watermark, text";
       const resolvedModel = await resolveSwarmModel(body.model);
       if (!resolvedModel) {
         return sendJson(res, 400, { error: "Nenhum modelo SwarmUI encontrado. Defina um modelo padrão em Configurações → SwarmUI." });
       }
-      const result = await callSwarm("GenerateText2Image", {
+      const swPayload = {
         images: 1,
-        prompt: body.prompt,
+        prompt: String(body.prompt || ""),
         negativeprompt: negativePrompt,
         model: resolvedModel,
         width,
@@ -2427,7 +2662,10 @@ const server = http.createServer(async (req, res) => {
         cfgscale: cfgScale,
         seed: -1,
         donotsave: false,
-      });
+      };
+      const availLoras = lcmPreset ? (await getSwarmAssets(false)).loras : [];
+      const lcmMeta = applyLcmPresetToSwarmPayload(swPayload, body, availLoras);
+      const result = await callSwarm("GenerateText2Image", swPayload);
       const rel = result.images?.[0];
       if (!rel) throw new Error("SwarmUI não retornou imagem.");
       const imgUrl = `${SWARM_URL}/${String(rel).replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/")}`;
@@ -2436,10 +2674,10 @@ const server = http.createServer(async (req, res) => {
       const fname = `swarm-${Date.now()}.png`;
       await writeFile(join(MEDIA_DIR, fname), buf);
 
-      // Persist full generation metadata (up to 5 LoRAs + aspect settings) for click-to-inspect & edit modal
+      // Persist full generation metadata (up to 5 LoRAs + aspect + LCM preset settings) for click-to-inspect & edit modal
       const meta = {
         prompt: body.cleanPrompt || String(body.prompt || "").replace(/<lora:[^>]+>/gi, "").trim(),
-        fullPrompt: body.prompt,
+        fullPrompt: swPayload.prompt,
         negativePrompt,
         model: resolvedModel,
         loras: Array.isArray(body.loras) ? body.loras.slice(0, 5) : [],
@@ -2449,6 +2687,7 @@ const server = http.createServer(async (req, res) => {
         aspectMode: body.aspectMode || null,
         steps,
         cfgScale,
+        ...lcmMeta,
         createdAt: Date.now(),
       };
       await writeFile(join(MEDIA_DIR, `${fname}.json`), JSON.stringify(meta, null, 2), "utf-8");

@@ -109,6 +109,9 @@
     "💬 Interação mais recente": "💬 Most recent chat",
     "🔤 Nome (A–Z)": "🔤 Name (A–Z)",
     "⭐ Projeto Original no GitHub ↗": "⭐ Original Project on GitHub ↗",
+    "⚡ Modo Rápido (LCM LoRA)": "⚡ Fast Mode (LCM LoRA)",
+    "⚡ Ativar Modo Rápido (LCM LoRA) por padrão": "⚡ Enable Fast Mode (LCM LoRA) by default",
+    "⚡ Modo Rápido (LCM LoRA — lcm + beta · pred=lcm · peso 0.8)": "⚡ Fast Mode (LCM LoRA — lcm + beta · pred=lcm · weight 0.8)",
 
     // Chat View & Left Hub
     "💬 Meus Chats": "💬 My Chats",
